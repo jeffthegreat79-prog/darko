@@ -383,6 +383,9 @@ sessionStorage.setItem(
 
   return (
     <main className="plinko-page">
+      <a href="/" className="plinko-back-button">
+        &larr; Back to Fishing
+      </a>
       <h1>🎰 DARKOVISION PLINKO</h1>
 
       <p>Choose your wager and drop a ball!</p>

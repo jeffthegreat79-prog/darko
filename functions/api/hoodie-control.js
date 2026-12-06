@@ -1,4 +1,4 @@
-// DARKOVISION HOODIE GIVEAWAY CONTROL
+﻿// DARKOVISION HOODIE GIVEAWAY CONTROL
 // Only Kick user 1575632 can operate the giveaway.
 
 const BROADCASTER_ID = '1575632'
@@ -132,7 +132,7 @@ export async function onRequestPost({ request, env }) {
     const body = await request.json().catch(() => null)
     const action = body?.action
 
-    if (action !== 'start' && action !== 'stop') {
+    if (action !== 'start' && action !== 'stop' && action !== 'reset') {
       return Response.json(
         { error: 'Invalid action' },
         { status: 400 }
@@ -146,11 +146,11 @@ export async function onRequestPost({ request, env }) {
 
       if (
         !Number.isSafeInteger(odds) ||
-        odds < 100 ||
+        odds < 1 ||
         odds > 1000000
       ) {
         return Response.json(
-          { error: 'Odds must be between 100 and 1000000' },
+          { error: 'Odds must be between 1 and 1000000' },
           { status: 400 }
         )
       }
@@ -176,6 +176,20 @@ export async function onRequestPost({ request, env }) {
           { status: 409 }
         )
       }
+    }
+
+    if (action === 'reset') {
+      await env.FISH_DB
+        .prepare(`
+          UPDATE hoodie_giveaways
+          SET active = 0,
+              claimed_by = NULL,
+              claimed_at = NULL
+          WHERE id = ?
+            AND active = 0
+        `)
+        .bind(GIVEAWAY_ID)
+        .run()
     }
 
     if (action === 'stop') {

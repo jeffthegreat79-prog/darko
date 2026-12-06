@@ -84,6 +84,7 @@
     .start { background: #53fc86; color: #08140b; }
     .stop { background: #ff5555; color: white; }
     .refresh { background: #405366; color: white; }
+    .reset { background: #f59e0b; color: #151515; }
 
     #message {
       margin-top: 20px;
@@ -133,6 +134,12 @@
       </button>
     </div>
 
+    <div>
+      <button class="reset" id="resetBtn" disabled>
+        &#8635; RESET GIVEAWAY
+      </button>
+    </div>
+
     <button class="refresh" id="refreshBtn">
       ↻ Refresh Status
     </button>
@@ -154,6 +161,7 @@
     const startBtn = document.getElementById("startBtn");
     const stopBtn = document.getElementById("stopBtn");
     const refreshBtn = document.getElementById("refreshBtn");
+    const resetBtn = document.getElementById("resetBtn");
 
     let giveaway = null;
     let busy = false;
@@ -166,6 +174,7 @@
       startBtn.disabled = busy || !loaded || active || claimed;
       stopBtn.disabled = busy || !loaded || !active;
       refreshBtn.disabled = busy;
+      resetBtn.disabled = busy || !loaded || active || !claimed;
       oddsInput.disabled = busy || active || claimed;
     }
 
@@ -270,6 +279,8 @@
         messageEl.textContent =
           action === "start"
             ? "Giveaway started successfully!"
+            : action === "reset"
+            ? "Giveaway reset successfully!"
             : "Giveaway stopped successfully!";
 
       } catch (error) {
@@ -286,6 +297,14 @@
 
     stopBtn.addEventListener("click", () => {
       controlGiveaway("stop");
+    });
+
+        resetBtn.addEventListener("click", () => {
+      if (resetBtn.disabled) return;
+
+      if (confirm("Reset the giveaway? Make sure you have recorded the previous winner. This will clear the winner and preserve your current odds.")) {
+        controlGiveaway("reset");
+      }
     });
 
     refreshBtn.addEventListener("click", loadStatus);
