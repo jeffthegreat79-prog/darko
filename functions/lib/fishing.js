@@ -2,7 +2,7 @@ export const fishTable = [
   {
   name: 'Golden Eye',
   rarity: 'Uncommon',
-  value: 200,
+  value: 75,
   chance: 8,
   minWeight: 0.5,
   maxWeight: 4.0,
@@ -11,7 +11,7 @@ export const fishTable = [
 {
   name: 'Arctic Char',
   rarity: 'Rare',
-  value: 300,
+  value: 150,
   chance: 5,
   minWeight: 1.0,
   maxWeight: 7.0,
@@ -48,7 +48,7 @@ export const fishTable = [
   {
     name: 'German Brown Trout',
     rarity: 'Uncommon',
-    value: 95,
+    value: 75,
     chance: 8,
     minWeight: 0.5,
     maxWeight: 15,
@@ -57,7 +57,7 @@ export const fishTable = [
   {
     name: 'Rainbow Trout',
     rarity: 'Uncommon',
-    value: 35,
+    value: 40,
     chance: 16,
     minWeight: 0.5,
     maxWeight: 15,
@@ -66,7 +66,7 @@ export const fishTable = [
   {
     name: 'Smallmouth Bass',
     rarity: 'Uncommon',
-    value: 35,
+    value: 45,
     chance: 16,
     minWeight: 0.5,
     maxWeight: 10,
@@ -93,7 +93,7 @@ export const fishTable = [
 {
   name: 'Walleye',
   rarity: 'Rare',
-  value: 65,
+  value: 100,
   chance: 10,
   minWeight: .8,
   maxWeight: 15.0,
@@ -102,7 +102,7 @@ export const fishTable = [
 {
   name: 'Striped Bass',
   rarity: 'Rare',
-  value: 85,
+  value: 100,
   chance: 8,
   minWeight: 1.0,
   maxWeight: 12.0,
@@ -111,7 +111,7 @@ export const fishTable = [
 {
   name: 'Northern Pike',
   rarity: 'Rare',
-  value: 95,
+  value: 120,
   chance: 7,
   minWeight: 2.0,
   maxWeight: 25.0,
@@ -120,7 +120,7 @@ export const fishTable = [
 {
   name: 'Steelhead Trout',
   rarity: 'Rare',
-  value: 110,
+  value: 125,
   chance: 6,
   minWeight: 3.0,
   maxWeight: 30.0,
@@ -129,7 +129,7 @@ export const fishTable = [
 {
   name: 'Coho Salmon',
   rarity: 'Rare',
-  value: 125,
+  value: 140,
   chance: 5,
   minWeight: 3.0,
   maxWeight: 30.0,
@@ -138,7 +138,7 @@ export const fishTable = [
 {
   name: 'Blue Catfish',
   rarity: 'Epic',
-  value: 160,
+  value: 200,
   chance: 4,
   minWeight: 1.5,
   maxWeight: 25.0,
@@ -147,7 +147,7 @@ export const fishTable = [
 {
   name: 'Tarpon',
   rarity: 'Epic',
-  value: 200,
+  value: 225,
   chance: 3,
   minWeight: 3.0,
   maxWeight: 30.0,
@@ -156,7 +156,7 @@ export const fishTable = [
 {
   name: 'Alligator Gar',
   rarity: 'Legendary',
-  value: 275,
+  value: 400,
   chance: 2,
   minWeight: 2.5,
   maxWeight: 35.0,
@@ -165,7 +165,7 @@ export const fishTable = [
 {
   name: 'Sturgeon',
   rarity: 'Legendary',
-  value: 350,
+  value: 450,
   chance: 1.5,
   minWeight: 25.0,
   maxWeight: 160,
@@ -174,7 +174,7 @@ export const fishTable = [
   {
     name: 'Largemouth Bass',
     rarity: 'Rare',
-    value: 85,
+    value: 100,
     chance: 10,
     minWeight: 2.0,
     maxWeight: 12.0,
@@ -183,7 +183,7 @@ export const fishTable = [
   {
     name: 'King Salmon',
     rarity: 'Epic',
-    value: 175,
+    value: 225,
     chance: 6,
     minWeight: 5.0,
     maxWeight: 45.0,
@@ -201,7 +201,7 @@ export const fishTable = [
   {
    name: 'Baby shark',
    rarity: 'Legendary',
-   value: 40,
+   value: 350,
    chance: 6,
    minWeight: .5,
    maxWeight: 10.0,
@@ -210,7 +210,7 @@ export const fishTable = [
  {
     name: 'Channel Catfish',
     rarity: 'Epic',
-    value: 75,
+    value: 175,
     chance: 10,
     minWeight: 1.5,
     maxWeight: 15,
@@ -219,7 +219,7 @@ export const fishTable = [
   {
     name: 'Tiger Musky',
     rarity: 'Rare',
-    value: 100,
+    value: 130,
     chance: 5,
     minWeight: 2.0,
     maxWeight: 15.0,
@@ -228,7 +228,7 @@ export const fishTable = [
    {
     name: 'Crappie',
     rarity: 'Uncommon',
-    value: 25,
+    value: 30,
     chance: 15,
     minWeight: .25,
     maxWeight: 3.5,
@@ -292,7 +292,7 @@ export const fishTable = [
 {
   name: 'Lake Trout',
   rarity: 'Rare',
-  value: 115,
+  value: 135,
   chance: 7,
   minWeight: 2,
   maxWeight: 45,
@@ -301,7 +301,7 @@ export const fishTable = [
 {
   name: 'Muskellunge',
   rarity: 'Rare',
-  value: 140,
+  value: 150,
   chance: 5,
   minWeight: 5,
   maxWeight: 55,
@@ -310,7 +310,7 @@ export const fishTable = [
 {
   name: 'Paddlefish',
   rarity: 'Epic',
-  value: 225,
+  value: 250,
   chance: 3,
   minWeight: 10,
   maxWeight: 150,
@@ -378,7 +378,7 @@ export const fishTable = [
   name: 'Graded pristine Pokémon Card',
   type: 'treasure',
   rarity: 'Legendary',
-  value: 100,
+  value: 500,
   chance: 2,
   minWeight: 0.01,
   maxWeight: 0.05,
@@ -511,7 +511,7 @@ const isTrophy = isActualFish && weight >= trophyThreshold
 
   const coins = Math.max(
     1,
-    Math.round(fish.value * rewardMultiplier)
+    Math.round(fish.value * rewardMultiplier * (isTrophy ? 1.25 : 1))
   )
 
   return {
