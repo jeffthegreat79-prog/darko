@@ -33,6 +33,17 @@
       display: block;
     }
 
+    .original {
+      clip-path: inset(0 82% 0 0);
+    }
+
+    .blue {
+      position: absolute;
+      inset: 0;
+      filter: url(#blueTint);
+      clip-path: inset(0 0 0 18%);
+    }
+
     .logo::after {
       content: "";
       position: absolute;
@@ -41,11 +52,11 @@
 
       background: linear-gradient(
         105deg,
-        transparent 35%,
-        rgba(180, 230, 255, 0.3) 44%,
-        rgba(255, 255, 255, 0.85) 50%,
-        rgba(180, 230, 255, 0.3) 56%,
-        transparent 65%
+        transparent 40%,
+        rgba(100, 200, 255, 0.15) 46%,
+        rgba(255, 255, 255, 0.65) 50%,
+        rgba(100, 200, 255, 0.15) 54%,
+        transparent 60%
       );
 
       background-size: 300% 100%;
@@ -54,14 +65,15 @@
       mask: url("/overlays/file_000000006da481f5a9e613bbf6ee48ab.png") center / 100% 100% no-repeat;
 
       clip-path: inset(0 0 0 18%);
-      animation: shimmer 7s linear infinite;
+      animation: shimmer 9s linear infinite;
     }
 
     @keyframes shimmer {
-      0% {
+      0%, 15% {
         background-position: 100% 50%;
       }
-      100% {
+
+      85%, 100% {
         background-position: 0% 50%;
       }
     }
@@ -69,9 +81,28 @@
 </head>
 
 <body>
+
+  <svg width="0" height="0" style="position:absolute">
+    <filter id="blueTint"
+            color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="
+        0.04 0.12 0.02 0 0
+        0.13 0.42 0.06 0 0
+        0.21 0.68 0.11 0 0
+        0    0    0    1 0
+      "/>
+    </filter>
+  </svg>
+
   <div class="logo">
-    <img src="/overlays/file_000000006da481f5a9e613bbf6ee48ab.png"
+    <img class="original"
+         src="/overlays/file_000000006da481f5a9e613bbf6ee48ab.png"
          alt="DarkoVision Logo">
+
+    <img class="blue"
+         src="/overlays/file_000000006da481f5a9e613bbf6ee48ab.png"
+         alt="">
   </div>
+
 </body>
 </html>
