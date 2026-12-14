@@ -1,4 +1,4 @@
-import {
+﻿import {
   getRandomFish,
   createCatch,
   RODS,
@@ -106,6 +106,21 @@ export async function onRequestPost(context) {
     const rawBody = await request.text()
 const body = JSON.parse(rawBody)
 
+    if (request.headers.get('Kick-Event-Type') !== 'chat.message.sent') {
+      return new Response('Ignored', { status: 200 })
+    }
+
+    const verified = await verifyWankEvent(
+      request,
+      rawBody,
+      body
+    )
+
+    if (!verified) {
+      console.warn('Rejected unverified Kick chat event')
+      return new Response('Forbidden', { status: 403 })
+    }
+
     console.log('Kick webhook received:')
     console.log(JSON.stringify(body, null, 2))
 
@@ -116,16 +131,6 @@ const kickMessageId = body.message_id
 
     console.log('Kick chat message:', body.content)
 if (message === '!wank') {
-  const verified = await verifyWankEvent(
-    request,
-    rawBody,
-    body
-  )
-
-  if (!verified) {
-    console.warn('Rejected unverified vehicle scan')
-    return new Response('Forbidden', { status: 403 })
-  }
 
   const result = await performVehicleScan(
     env.FISH_DB,
@@ -138,12 +143,12 @@ if (message === '!wank') {
 
     await sendKickChatMessage(
       env,
-      `🏎️ ${username} scanned a ${vehicle.rarity} ${vehicle.name} worth ${vehicle.value.toLocaleString('en-US')} coins! Added to garage!`
+      `ðŸŽï¸ ${username} scanned a ${vehicle.rarity} ${vehicle.name} worth ${vehicle.value.toLocaleString('en-US')} coins! Added to garage!`
     )
   } else if (result.reason === 'cooldown') {
     await sendKickChatMessage(
       env,
-      `🚦 ${username}, your scanner is recharging! Try again in ${result.remainingSeconds} seconds.`
+      `ðŸš¦ ${username}, your scanner is recharging! Try again in ${result.remainingSeconds} seconds.`
     )
   }
 
@@ -156,7 +161,7 @@ if (message === '!plinko' || message.startsWith('!plinko ')) {
   if (!Number.isSafeInteger(wager) || wager <= 0) {
     await sendKickChatMessage(
       env,
-      `🔴 ${username}, use !plinko followed by a whole-number wager. Example: !plinko 100`
+      `ðŸ”´ ${username}, use !plinko followed by a whole-number wager. Example: !plinko 100`
     )
 
     return new Response('OK', { status: 200 })
@@ -172,17 +177,17 @@ if (message === '!plinko' || message.startsWith('!plinko ')) {
     if (result.reason === 'insufficient_coins') {
       await sendKickChatMessage(
         env,
-        `🪙 ${username}, you don't have enough coins for a ${wager}-coin DINKO drop.`
+        `ðŸª™ ${username}, you don't have enough coins for a ${wager}-coin DINKO drop.`
       )
     } else if (result.reason === 'player_not_found') {
       await sendKickChatMessage(
         env,
-        `🎣 ${username}, catch a fish first so I can create your player account.`
+        `ðŸŽ£ ${username}, catch a fish first so I can create your player account.`
       )
     } else if (result.reason !== 'duplicate') {
       await sendKickChatMessage(
         env,
-        `🔴 ${username}, that DINKO drop couldn't be started.`
+        `ðŸ”´ ${username}, that DINKO drop couldn't be started.`
       )
     }
 
@@ -191,7 +196,7 @@ if (message === '!plinko' || message.startsWith('!plinko ')) {
 
 
   console.log(
-    `🔴 DINKO queued for ${username}: ${result.wager} coins → ${result.multiplier}x → ${result.payout} payout`
+    `ðŸ”´ DINKO queued for ${username}: ${result.wager} coins â†’ ${result.multiplier}x â†’ ${result.payout} payout`
   )
 
   return new Response('OK', { status: 200 })
@@ -262,13 +267,13 @@ if (!castReserved) {
 
   await sendKickChatMessage(
     env,
-    `🎣 Nothing's biting at the moment, try again in ${remainingMinutes} minute${remainingMinutes === 1 ? '' : 's'}`
+    `ðŸŽ£ Nothing's biting at the moment, try again in ${remainingMinutes} minute${remainingMinutes === 1 ? '' : 's'}`
   )
 
   return new Response('OK', { status: 200 })
 }
 
-      console.log(`🎣 FISH COMMAND received from ${username}`)
+      console.log(`ðŸŽ£ FISH COMMAND received from ${username}`)
 
        // =====================================================
     // DARKOVISION HOODIE GIVEAWAY - TEST MODE
@@ -340,7 +345,7 @@ const hoodieHit =
 if (!hoodieHit && Math.floor(Math.random() * 10) === 0) {
   await sendKickChatMessage(
     env,
-    `🌊 Something unusual is lurking beneath the surface...`
+    `ðŸŒŠ Something unusual is lurking beneath the surface...`
   )
 }
       if (hoodieHit) {
@@ -395,18 +400,18 @@ if (!hoodieHit && Math.floor(Math.random() * 10) === 0) {
               'treasure',
               0,
               0,
-              '🧥',
+              'ðŸ§¥',
               0
             )
             .run()
 
           await sendKickChatMessage(
             env,
-            `🚨🚨🚨 HOLY SHIT!!! ${username} JUST CAUGHT THE DARKOVISION HOODIE!!! 🧥🔥 THE GIVEAWAY HAS BEEN CLAIMED! 🚨🚨🚨`
+            `ðŸš¨ðŸš¨ðŸš¨ HOLY SHIT!!! ${username} JUST CAUGHT THE DARKOVISION HOODIE!!! ðŸ§¥ðŸ”¥ THE GIVEAWAY HAS BEEN CLAIMED! ðŸš¨ðŸš¨ðŸš¨`
           )
 
           console.log(
-            `🧥 HOODIE GIVEAWAY CLAIMED BY ${username}`
+            `ðŸ§¥ HOODIE GIVEAWAY CLAIMED BY ${username}`
           )
 
           return new Response('OK', {
@@ -483,7 +488,7 @@ if (commandWasInserted && serverCatch.baitName) {
   }
 }
 console.log(
-  `🎣 Server rolled ${serverCatch.name} (${serverCatch.weight} lb, ${serverCatch.coins} coins) for ${username}`
+  `ðŸŽ£ Server rolled ${serverCatch.name} (${serverCatch.weight} lb, ${serverCatch.coins} coins) for ${username}`
 )
 await env.FISH_DB
   .prepare(`
@@ -495,70 +500,93 @@ await env.FISH_DB
   if (commandWasInserted) {
   const processedAt = Math.floor(Date.now() / 1000)
 
-  const processedCommand = await env.FISH_DB
-    .prepare(`
+  const eligible = `
+    kick_message_id = ?
+    AND username = ? COLLATE NOCASE
+    AND command = '!fish'
+    AND processed_at IS NULL
+    AND catch_name IS NOT NULL
+    AND catch_weight IS NOT NULL
+    AND catch_coins IS NOT NULL
+    AND catch_coins >= 0
+    AND COALESCE(catch_type, 'fish')
+      IN ('fish', 'junk', 'treasure')
+  `
+
+  const [, processed] = await env.FISH_DB.batch([
+
+    env.FISH_DB.prepare(`
+      INSERT INTO players (
+        username,
+        coins,
+        catches,
+        biggest_weight,
+        biggest_species
+      )
+      SELECT
+        username,
+        CAST(catch_coins AS INTEGER),
+        1,
+        CASE
+          WHEN COALESCE(catch_type, 'fish') = 'fish'
+          THEN catch_weight
+          ELSE 0
+        END,
+        CASE
+          WHEN COALESCE(catch_type, 'fish') = 'fish'
+          THEN catch_name
+          ELSE ''
+        END
+      FROM fish_commands
+      WHERE ${eligible}
+
+      ON CONFLICT(username) DO UPDATE SET
+        coins = COALESCE(players.coins, 0)
+          + excluded.coins,
+
+        catches = COALESCE(players.catches, 0) + 1,
+
+        biggest_weight =
+          CASE
+            WHEN excluded.biggest_weight >
+              COALESCE(players.biggest_weight, 0)
+            THEN excluded.biggest_weight
+            ELSE players.biggest_weight
+          END,
+
+        biggest_species =
+          CASE
+            WHEN excluded.biggest_weight >
+              COALESCE(players.biggest_weight, 0)
+            THEN excluded.biggest_species
+            ELSE players.biggest_species
+          END,
+
+        updated_at = CURRENT_TIMESTAMP
+    `).bind(kickMessageId, username),
+
+    env.FISH_DB.prepare(`
       UPDATE fish_commands
       SET processed_at = ?
-      WHERE kick_message_id = ?
-        AND processed_at IS NULL
+      WHERE ${eligible}
       RETURNING id
-    `)
-    .bind(processedAt, kickMessageId)
-    .first()
+    `).bind(processedAt, kickMessageId, username)
+
+  ])
+
+  const processedCommand = processed.results[0]
 
   if (processedCommand) {
-    const countsForBiggest =
-  !serverCatch.type || serverCatch.type === 'fish'
 
-const recordWeight = countsForBiggest ? serverCatch.weight : 0
-const recordSpecies = countsForBiggest ? serverCatch.name : ''
-    await env.FISH_DB
-      .prepare(`
-        INSERT INTO players (
-          username,
-          coins,
-          catches,
-          biggest_weight,
-          biggest_species
-        )
-        VALUES (?, ?, 1, ?, ?)
-
-        ON CONFLICT(username) DO UPDATE SET
-          coins = players.coins + excluded.coins,
-          catches = players.catches + 1,
-
-          biggest_weight =
-            CASE
-              WHEN excluded.biggest_weight > players.biggest_weight
-              THEN excluded.biggest_weight
-              ELSE players.biggest_weight
-            END,
-
-          biggest_species =
-            CASE
-              WHEN excluded.biggest_weight > players.biggest_weight
-              THEN excluded.biggest_species
-              ELSE players.biggest_species
-            END,
-
-          updated_at = CURRENT_TIMESTAMP
-      `)
-      .bind(
-        username,
-        serverCatch.coins,
-        recordWeight,
-recordSpecies
-      )
-      .run()
 let catchMessage
 
 
 if (serverCatch.type === 'junk') {
-  catchMessage = `🗑️ ${username} fished up a ${serverCatch.weight.toFixed(1)} lb ${serverCatch.name}! [${serverCatch.rarity}] +${serverCatch.coins} coins`
+  catchMessage = `ðŸ—‘ï¸ ${username} fished up a ${serverCatch.weight.toFixed(1)} lb ${serverCatch.name}! [${serverCatch.rarity}] +${serverCatch.coins} coins`
 } else if (serverCatch.type === 'treasure') {
-  catchMessage = `✨ ${username} found a ${serverCatch.weight.toFixed(1)} lb ${serverCatch.name}! [${serverCatch.rarity}] +${serverCatch.coins} coins`
+  catchMessage = `âœ¨ ${username} found a ${serverCatch.weight.toFixed(1)} lb ${serverCatch.name}! [${serverCatch.rarity}] +${serverCatch.coins} coins`
 } else {
-  catchMessage = `🎣 ${username} caught a ${serverCatch.weight.toFixed(1)} lb ${serverCatch.name}! [${serverCatch.rarity}] +${serverCatch.coins} coins`
+  catchMessage = `ðŸŽ£ ${username} caught a ${serverCatch.weight.toFixed(1)} lb ${serverCatch.name}! [${serverCatch.rarity}] +${serverCatch.coins} coins`
 }
 
 if (serverCatch.specialMessage) {
@@ -569,11 +597,11 @@ if (serverCatch.specialMessage) {
   catchMessage
 )
     console.log(
-      `✅ Server completed catch ${processedCommand.id} for ${username}`
+      `âœ… Server completed catch ${processedCommand.id} for ${username}`
     )
   }
 }
-      console.log(`🎣 Saved !fish command for ${username}`)
+      console.log(`ðŸŽ£ Saved !fish command for ${username}`)
     }
 if (message.toLowerCase().startsWith('!buybait ')) {
   const baitKey = message
@@ -586,7 +614,7 @@ if (message.toLowerCase().startsWith('!buybait ')) {
  if (!bait) {
   await sendKickChatMessage(
     env,
-    `🪱 ${username}, I don't recognize that bait. Try !balance to see your bait options.`
+    `ðŸª± ${username}, I don't recognize that bait. Try !balance to see your bait options.`
   )
 console.log(`Unknown bait requested by ${username}: ${baitKey}`)
 } else {
@@ -614,7 +642,7 @@ console.log(`Unknown bait requested by ${username}: ${baitKey}`)
    } else if (Number(player.coins) < bait.cost) {
   await sendKickChatMessage(
     env,
-    `❌ ${username} doesn't have enough coins! ${bait.replyName} cost ${bait.cost} coins. Balance: ${player.coins} coins`
+    `âŒ ${username} doesn't have enough coins! ${bait.replyName} cost ${bait.cost} coins. Balance: ${player.coins} coins`
   )
 
   console.log(
@@ -671,10 +699,10 @@ env.FISH_DB
   .first()
 await sendKickChatMessage(
   env,
- `🪱 ${username} bought 5 ${bait.replyName} for ${bait.cost} coins and equipped it! Balance: ${updatedPlayer.coins}`
+ `ðŸª± ${username} bought 5 ${bait.replyName} for ${bait.cost} coins and equipped it! Balance: ${updatedPlayer.coins}`
 )
       console.log(
-        `🪱 ${username} bought 5 ${bait.name} for ${bait.cost} coins. Balance: ${updatedPlayer?.coins}`
+        `ðŸª± ${username} bought 5 ${bait.name} for ${bait.cost} coins. Balance: ${updatedPlayer?.coins}`
       )
     }
   }
@@ -726,7 +754,7 @@ if (message.toLowerCase().startsWith('!buyrod ')) {
   if (!rod) {
     await sendKickChatMessage(
       env,
-      `🎣 ${username}, unknown rod. Try: !buyrod fiberglass, !buyrod carbon, or !buyrod legendary`
+      `ðŸŽ£ ${username}, unknown rod. Try: !buyrod fiberglass, !buyrod carbon, or !buyrod legendary`
     )
   } else {
     // Make sure player exists
@@ -761,12 +789,12 @@ if (message.toLowerCase().startsWith('!buyrod ')) {
     if (alreadyOwned) {
       await sendKickChatMessage(
         env,
-        `🎣 ${username}, you already own ${rod.name}. Use !equiprod ${rod.name} to equip it.`
+        `ðŸŽ£ ${username}, you already own ${rod.name}. Use !equiprod ${rod.name} to equip it.`
       )
     } else if (Number(player?.coins ?? 0) < rod.cost) {
       await sendKickChatMessage(
         env,
-        `❌ ${username} doesn't have enough coins! ${rod.name} costs ${rod.cost} coins.`
+        `âŒ ${username} doesn't have enough coins! ${rod.name} costs ${rod.cost} coins.`
       )
     } else {
       await env.FISH_DB.batch([
@@ -808,7 +836,7 @@ if (message.toLowerCase().startsWith('!buyrod ')) {
 
       await sendKickChatMessage(
         env,
-        `🎣 ${username} bought ${rod.name} for ${rod.cost} coins and equipped it! Balance: ${updatedPlayer?.coins ?? 0}`
+        `ðŸŽ£ ${username} bought ${rod.name} for ${rod.cost} coins and equipped it! Balance: ${updatedPlayer?.coins ?? 0}`
       )
     }
   }
@@ -833,7 +861,7 @@ if (message.toLowerCase() === '!leaderboard') {
   if (players.length === 0) {
     await sendKickChatMessage(
       env,
-      `🏆 No fishing leaderboard entries yet!`
+      `ðŸ† No fishing leaderboard entries yet!`
     )
   } else {
     const leaderboardText = players
@@ -849,7 +877,7 @@ if (message.toLowerCase() === '!leaderboard') {
 
     await sendKickChatMessage(
       env,
-      `🏆 Fishing Leaderboard | ${leaderboardText}`
+      `ðŸ† Fishing Leaderboard | ${leaderboardText}`
     )
   }
 }
@@ -877,7 +905,7 @@ const loadout = await env.FISH_DB
   .filter((item) => item.item_type === 'rod')
   .map((item) =>
     item.item_name === loadout?.equipped_rod
-      ? `${item.item_name} ✅`
+      ? `${item.item_name} âœ…`
       : item.item_name
   )
 
@@ -885,7 +913,7 @@ const baits = items
   .filter((item) => item.item_type === 'bait')
   .map((item) =>
     item.item_name === loadout?.equipped_bait
-      ? `${item.item_name}: ${item.quantity} ✅`
+      ? `${item.item_name}: ${item.quantity} âœ…`
       : `${item.item_name}: ${item.quantity}`
   )
 
@@ -897,7 +925,7 @@ const baits = items
 
   await sendKickChatMessage(
     env,
-    `🎒 ${username}'s Inventory | Rods: ${rodText} | Baits: ${baitText}`
+    `ðŸŽ’ ${username}'s Inventory | Rods: ${rodText} | Baits: ${baitText}`
   )
 }
 if (message.toLowerCase() === '!gear') {
@@ -935,7 +963,7 @@ if (message.toLowerCase() === '!gear') {
 
   await sendKickChatMessage(
   env,
-  `🎣 ${username}'s Gear | Rod: ${equippedRod} | Bait: ${equippedBait}${loadout?.equipped_bait ? ` (${baitQuantity} left)` : ''}`
+  `ðŸŽ£ ${username}'s Gear | Rod: ${equippedRod} | Bait: ${equippedBait}${loadout?.equipped_bait ? ` (${baitQuantity} left)` : ''}`
 )
 }
 if (message.toLowerCase().startsWith('!equiprod ')) {
@@ -958,7 +986,7 @@ if (message.toLowerCase().startsWith('!equiprod ')) {
   if (!ownedRod) {
     await sendKickChatMessage(
       env,
-      `🎣 ${username}, you don't own a rod named "${requestedRod}".`
+      `ðŸŽ£ ${username}, you don't own a rod named "${requestedRod}".`
     )
   } else {
     await env.FISH_DB
@@ -975,7 +1003,7 @@ if (message.toLowerCase().startsWith('!equiprod ')) {
 
     await sendKickChatMessage(
       env,
-      `🎣 ${username} equipped ${ownedRod.item_name}! ✅`
+      `ðŸŽ£ ${username} equipped ${ownedRod.item_name}! âœ…`
     )
   }
 }
@@ -999,7 +1027,7 @@ if (message.toLowerCase().startsWith('!equipbait ')) {
   if (!ownedBait) {
     await sendKickChatMessage(
       env,
-      `🪱 ${username}, you don't own any bait named "${requestedBait}".`
+      `ðŸª± ${username}, you don't own any bait named "${requestedBait}".`
     )
   } else {
     await env.FISH_DB
@@ -1016,7 +1044,7 @@ if (message.toLowerCase().startsWith('!equipbait ')) {
 
     await sendKickChatMessage(
       env,
-      `🪱 ${username} equipped ${ownedBait.item_name}! You have ${ownedBait.quantity} left. ✅`
+      `ðŸª± ${username} equipped ${ownedBait.item_name}! You have ${ownedBait.quantity} left. âœ…`
     )
   }
 }
@@ -1068,18 +1096,18 @@ if (message === '!balance') {
 
   await sendKickChatMessage(
     env,
-    `💰 ${username}: ${player?.coins ?? 0} coins | 🪱 Worms: ${baitCounts.Worm} | 🐟 Minnows: ${baitCounts.Minnow} | 🦗 Crickets: ${baitCounts.Cricket} | ✨ Golden Lures: ${baitCounts['Golden Lure']}`
+    `ðŸ’° ${username}: ${player?.coins ?? 0} coins | ðŸª± Worms: ${baitCounts.Worm} | ðŸŸ Minnows: ${baitCounts.Minnow} | ðŸ¦— Crickets: ${baitCounts.Cricket} | âœ¨ Golden Lures: ${baitCounts['Golden Lure']}`
   )
 }
 if (message.toLowerCase() === '!fishhelp') {
  await sendKickChatMessage(
   env,
-  `🎣 Fishing | !fish - Cast | !balance - Coins & bait | !gear - Equipped gear | !inventory - Owned gear`
+  `ðŸŽ£ Fishing | !fish - Cast | !balance - Coins & bait | !gear - Equipped gear | !inventory - Owned gear`
 )
 
 await sendKickChatMessage(
   env,
-  `🛒 Gear | !buyrod fiberglass/carbon/legendary | !equiprod <rod> | !buybait <bait> | !equipbait <bait>`
+  `ðŸ›’ Gear | !buyrod fiberglass/carbon/legendary | !equiprod <rod> | !buybait <bait> | !equipbait <bait>`
 )
 }
     return new Response('OK', {
@@ -1093,3 +1121,4 @@ await sendKickChatMessage(
     })
   }
 }
+

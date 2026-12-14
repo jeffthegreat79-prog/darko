@@ -1,5 +1,9 @@
+﻿import { authorizeOverlay } from '../../lib/overlay-auth.js'
 export async function onRequestPost(context) {
   const { env, request } = context
+  const denied = authorizeOverlay(request, env)
+  if (denied) return denied
+
 
   try {
     const body = await request.json()

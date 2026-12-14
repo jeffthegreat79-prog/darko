@@ -1,4 +1,8 @@
-export async function onRequestPost({ env }) {
+﻿import { authorizeOverlay } from '../../lib/overlay-auth.js'
+export async function onRequestPost({ request, env }) {
+  const denied = authorizeOverlay(request, env)
+  if (denied) return denied
+
   try {
     const play = await env.FISH_DB
       .prepare(`

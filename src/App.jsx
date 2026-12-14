@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import { hasOverlayKey, overlayHeaders } from './overlayAuth.js'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import {
   playSound,
@@ -1130,13 +1131,11 @@ const completedCatch = {
       setCatchResult(completedCatch)
       setFishingPhase('caught')
 
-if (completedCatch.username && !serverCatch?.savedInD1) {
+if (completedCatch.username && !serverCatch?.savedInD1 && hasOverlayKey()) {
 
   fetch('/api/fish/catch', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: overlayHeaders(),
     body: JSON.stringify({
       username: completedCatch.username,
       species: completedCatch.name,
@@ -1244,14 +1243,12 @@ if (!initialized) {
       // Only react when a NEW command appears.
       if (
         latest?.id &&
-        latest.id !== lastKickCommandId.current
+        latest.id !== lastKickCommandId.current && hasOverlayKey()
       ) {
         lastKickCommandId.current = latest.id
 const claimResponse = await fetch('/api/fish/claim', {
   method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  headers: overlayHeaders(),
   body: JSON.stringify({
     id: latest.id,
   }),
@@ -1948,3 +1945,4 @@ const isEquipped = kickPlayerStats?.username
 }
 
 export default App
+

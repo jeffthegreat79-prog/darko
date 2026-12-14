@@ -1,4 +1,9 @@
+﻿import { authorizeOverlay } from '../../lib/overlay-auth.js'
 export async function sendKickChatMessage(env, content) {
+  if (env.WANK_DEV_TEST === '1') {
+    console.log('Local chat announcement suppressed:', content)
+    return
+  }
   try {
     const auth = await env.FISH_DB
       .prepare(`
@@ -120,61 +125,45 @@ if (!broadcasterUserId) {
   }
 }
 export async function onRequestPost({ request, env }) {
+  const denied = authorizeOverlay(request, env)
+  if (denied) return denied
+
   try {
     const body = await request.json()
-
+    const commandId = Number(body.id ?? body.commandId)
     const username = body.username
-    const species = body.species
-    const weight = Number(body.weight)
-    const coins = Math.floor(Number(body.coins))
-    const commandId = Number(body.commandId)
-    const catchType = body.type || 'fish'
 
     if (
-  !username ||
-  !species ||
-  !['fish', 'junk', 'treasure'].includes(catchType) ||
-  !Number.isFinite(weight) ||
-  !Number.isFinite(coins) ||
-  !Number.isInteger(commandId) ||
-  commandId <= 0
-) {
-      return new Response('Missing or invalid catch data', {
-        status: 400,
+      typeof username !== 'string' ||
+      !username.trim() ||
+      !Number.isSafeInteger(commandId) ||
+      commandId <= 0
+    ) {
+      return new Response('Invalid catch reference', {
+        status: 400
       })
     }
-const processedAt = Math.floor(Date.now() / 1000)
 
-const processedCommand = await env.FISH_DB
-  .prepare(`
-    UPDATE fish_commands
-    SET processed_at = ?
-    WHERE id = ?
-      AND LOWER(username) = LOWER(?)
+    const db = env.FISH_DB
+    const processedAt = Math.floor(Date.now() / 1000)
+
+    const eligible = `
+      id = ?
+      AND username = ? COLLATE NOCASE
       AND command = '!fish'
       AND claimed_at IS NOT NULL
       AND processed_at IS NULL
-    RETURNING id
-  `)
-  .bind(processedAt, commandId, username)
-  .first()
+      AND catch_name IS NOT NULL
+      AND catch_weight IS NOT NULL
+      AND catch_coins IS NOT NULL
+      AND catch_coins >= 0
+      AND COALESCE(catch_type, 'fish')
+        IN ('fish', 'junk', 'treasure')
+    `
 
-if (!processedCommand) {
-  console.warn(
-    `Duplicate or invalid catch blocked for command ${commandId}`
-  )
+    const [credit, processed] = await db.batch([
 
-  return Response.json({
-    success: false,
-    duplicate: true,
-    commandId,
-  })
-}
-const countsForBiggest = catchType === 'fish'
-const recordWeight = countsForBiggest ? weight : 0
-const recordSpecies = countsForBiggest ? species : ''
-    await env.FISH_DB
-      .prepare(`
+      db.prepare(`
         INSERT INTO players (
           username,
           coins,
@@ -182,56 +171,109 @@ const recordSpecies = countsForBiggest ? species : ''
           biggest_weight,
           biggest_species
         )
-        VALUES (?, ?, 1, ?, ?)
+        SELECT
+          username,
+          CAST(catch_coins AS INTEGER),
+          1,
+          CASE
+            WHEN COALESCE(catch_type, 'fish') = 'fish'
+            THEN catch_weight
+            ELSE 0
+          END,
+          CASE
+            WHEN COALESCE(catch_type, 'fish') = 'fish'
+            THEN catch_name
+            ELSE ''
+          END
+        FROM fish_commands
+        WHERE ${eligible}
 
         ON CONFLICT(username) DO UPDATE SET
-          coins = players.coins + excluded.coins,
-          catches = players.catches + 1,
+          coins = COALESCE(players.coins, 0)
+            + excluded.coins,
+          catches = COALESCE(players.catches, 0) + 1,
 
           biggest_weight =
             CASE
-              WHEN excluded.biggest_weight > players.biggest_weight
+              WHEN excluded.biggest_weight >
+                COALESCE(players.biggest_weight, 0)
               THEN excluded.biggest_weight
               ELSE players.biggest_weight
             END,
 
           biggest_species =
             CASE
-              WHEN excluded.biggest_weight > players.biggest_weight
+              WHEN excluded.biggest_weight >
+                COALESCE(players.biggest_weight, 0)
               THEN excluded.biggest_species
               ELSE players.biggest_species
             END,
 
           updated_at = CURRENT_TIMESTAMP
-      `)
-      .bind(username, coins, recordWeight, recordSpecies)
-      .run()
-      let catchMessage
+      `).bind(commandId, username),
 
-if (catchType === 'junk') {
-  catchMessage = `🗑️ ${username} fished up a ${weight.toFixed(1)} lb ${species}! +${coins} coins`
-} else if (catchType === 'treasure') {
-  catchMessage = `✨ ${username} found a ${weight.toFixed(1)} lb ${species}! +${coins} coins`
-} else {
-  catchMessage = `🎣 ${username} caught a ${weight.toFixed(1)} lb ${species}! +${coins} coins`
-}
-await sendKickChatMessage(
-  env,
- catchMessage
-)
+      db.prepare(`
+        UPDATE fish_commands
+        SET processed_at = ?
+        WHERE ${eligible}
+        RETURNING
+          id,
+          username,
+          catch_name,
+          catch_type,
+          catch_weight,
+          catch_coins
+      `).bind(processedAt, commandId, username)
+
+    ])
+
+    const saved = processed.results[0]
+
+    if (!saved) {
+      return Response.json({
+        success: false,
+        duplicate: true,
+        commandId
+      })
+    }
+
+    const species = saved.catch_name
+    const weight = Number(saved.catch_weight)
+    const coins = Math.floor(Number(saved.catch_coins))
+    const catchType = saved.catch_type || 'fish'
+
+    let content
+
+    if (catchType === 'junk') {
+      content = `${saved.username} fished up a ${weight.toFixed(1)} lb ${species}! +${coins} coins`
+    } else if (catchType === 'treasure') {
+      content = `${saved.username} found a ${weight.toFixed(1)} lb ${species}! +${coins} coins`
+    } else {
+      content = `${saved.username} caught a ${weight.toFixed(1)} lb ${species}! +${coins} coins`
+    }
+
+    try {
+      await sendKickChatMessage(env, content)
+    } catch (error) {
+      console.error('Catch announcement failed:', error)
+    }
+
     return Response.json({
       success: true,
-      username,
+      username: saved.username,
       species,
       weight,
       coins,
-      type: catchType,
+      type: catchType
     })
+
   } catch (error) {
     console.error('Fish catch save error:', error)
 
     return new Response('Failed to save catch', {
-      status: 500,
+      status: 500
     })
   }
 }
+
+

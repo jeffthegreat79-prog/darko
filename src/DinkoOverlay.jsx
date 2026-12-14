@@ -1,3 +1,4 @@
+﻿import { hasOverlayKey, overlayHeaders } from './overlayAuth.js'
 import { useEffect, useRef, useState } from 'react'
 import Matter from 'matter-js'
 import './DinkoOverlay.css'
@@ -145,9 +146,7 @@ engine.gravity.scale = 0.001
       try {
         await fetch('/api/dinko/complete', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
+          headers: overlayHeaders(),
           body: JSON.stringify({
             id: playId,
           }),
@@ -399,7 +398,7 @@ if (mode === 'obs' && play.id != null) {
     }
 
     async function pollForPlay() {
-      if (cancelled || busyRef.current) {
+      if (cancelled || busyRef.current || !hasOverlayKey()) {
         return
       }
 
@@ -408,6 +407,7 @@ if (mode === 'obs' && play.id != null) {
           '/api/dinko/claim',
           {
             method: 'POST',
+            headers: overlayHeaders(),
           }
         )
 
@@ -500,7 +500,7 @@ if (mode === 'website') {
 }
 
 if (mode === 'obs') {
-  if (window.location.hostname === 'localhost') {
+  if (window.location.hostname === 'localhost' && !hasOverlayKey()) {
     window.addEventListener('keydown', handleLocalDrop)
   } else {
     pollForPlay()
@@ -613,3 +613,4 @@ window.removeEventListener(
     </main>
   )
 }
+

@@ -1,4 +1,4 @@
-let cachedPublicKey = null
+﻿let cachedPublicKey = null
 let cacheExpiresAt = 0
 
 async function getKickPublicKey() {
@@ -14,8 +14,18 @@ async function getKickPublicKey() {
     throw new Error('Kick public key request failed')
   }
 
-  const result = await response.json()
-  const pem = result.data?.public_key ?? result.public_key
+  const text = await response.text()
+
+  let pem = text.trim()
+
+  if (!pem.startsWith('-----BEGIN PUBLIC KEY-----')) {
+    const result = JSON.parse(text)
+    pem = result.data?.public_key ?? result.public_key
+  }
+
+  if (typeof pem !== 'string') {
+    throw new Error('Invalid Kick public key')
+  }
 
   const keyBytes = Uint8Array.from(
     atob(
@@ -55,6 +65,13 @@ export async function verifyKickSignature(request, rawBody) {
   const signature = request.headers.get(
     'Kick-Event-Signature'
   )
+
+  const eventTime = Date.parse(timestamp)
+
+  if (!Number.isFinite(eventTime) ||
+      Math.abs(Date.now() - eventTime) > 900000) {
+    return false
+  }
 
   if (!messageId || !timestamp || !signature) {
     return false

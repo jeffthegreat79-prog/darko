@@ -1,5 +1,9 @@
+﻿import { authorizeOverlay } from '../../lib/overlay-auth.js'
 import { sendKickChatMessage } from '../fish/catch.js'
 export async function onRequestPost({ request, env }) {
+  const denied = authorizeOverlay(request, env)
+  if (denied) return denied
+
   try {
     const body = await request.json()
     const playId = Number(body.id)
@@ -49,11 +53,11 @@ if (completedPlay) {
   const multiplier = Number(completedPlay.multiplier)
 
   let content =
-    `🎰 ${completedPlay.username} wagered ${wager} coins ` +
-    `and hit ${multiplier}x — payout: ${payout} coins!`
+    `ðŸŽ° ${completedPlay.username} wagered ${wager} coins ` +
+    `and hit ${multiplier}x â€” payout: ${payout} coins!`
 
   if (player?.coins !== undefined && player?.coins !== null) {
-    content += ` Balance: ${Math.floor(Number(player.coins))} coins 🪙`
+    content += ` Balance: ${Math.floor(Number(player.coins))} coins ðŸª™`
   }
 
   await sendKickChatMessage(env, content)
