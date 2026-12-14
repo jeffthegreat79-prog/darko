@@ -1,4 +1,4 @@
-
+﻿
 import { rollDinko } from '../../lib/dinko.js'
 
 function getCookie(request, name) {
@@ -119,11 +119,43 @@ if (!allowedHosts.includes(url.hostname)) {
       }, 400)
     }
 
-    // Both statements run in one D1 transaction.
-    // A duplicate unique key causes a rollback.
-    const [insertResult, balanceResult] =
-      await env.FISH_DB.batch([
-        env.FISH_DB.prepare(`
+        const db = env.FISH_DB
+    const token = crypto.randomUUID()
+
+    const [reservation, insertResult, balanceResult] =
+      await db.batch([
+
+        db.prepare(`
+          INSERT INTO dinko_settlements (
+            kick_message_id,
+            settlement_token,
+            player_username
+          )
+          SELECT ?, ?, p.username
+          FROM players p
+          WHERE p.username = (
+            SELECT username
+            FROM players
+            WHERE username = ? COLLATE NOCASE
+            ORDER BY (username = ?) DESC, username
+            LIMIT 1
+          )
+          AND p.coins >= ?
+          AND NOT EXISTS (
+            SELECT 1 FROM dinko_plays
+            WHERE kick_message_id = ?
+          )
+          ON CONFLICT(kick_message_id) DO NOTHING
+        `).bind(
+          playKey,
+          token,
+          session.username,
+          session.username,
+          wager,
+          playKey
+        ),
+
+        db.prepare(`
           INSERT INTO dinko_plays (
             kick_message_id,
             username,
@@ -133,48 +165,71 @@ if (!allowedHosts.includes(url.hostname)) {
             payout,
             status
           )
-          SELECT ?, username, ?, ?, ?, ?, 'website'
-          FROM players
-          WHERE username = ? COLLATE NOCASE
-            AND coins >= ?
+          SELECT
+            kick_message_id,
+            player_username,
+            ?, ?, ?, ?, 'website'
+          FROM dinko_settlements
+          WHERE settlement_token = ?
           RETURNING id
         `).bind(
-          playKey,
           wager,
           result.slotIndex,
           result.multiplier,
           result.payout,
-          session.username,
-          wager
+          token
         ),
 
-        env.FISH_DB.prepare(`
+        db.prepare(`
           UPDATE players
-          SET coins = coins - ? + ?
-         WHERE username = ? COLLATE NOCASE
-  AND EXISTS (
-              SELECT 1
-              FROM dinko_plays
-              WHERE kick_message_id = ?
-                AND status = 'website'
-            )
+          SET coins = coins - ? + ?,
+              updated_at = CURRENT_TIMESTAMP
+          WHERE username = (
+            SELECT player_username
+            FROM dinko_settlements
+            WHERE settlement_token = ?
+          )
           RETURNING coins
         `).bind(
-  wager,
-  result.payout,
-  session.username,
-  playKey
-),
+          wager,
+          result.payout,
+          token
+        )
+
       ])
 
     const play = insertResult.results?.[0]
     const balance = balanceResult.results?.[0]
 
-    if (!play || !balance) {
+    if (reservation.meta.changes === 0) {
+      const existing = await db.prepare(`
+        SELECT kick_message_id
+        FROM dinko_settlements
+        WHERE kick_message_id = ?
+
+        UNION ALL
+
+        SELECT kick_message_id
+        FROM dinko_plays
+        WHERE kick_message_id = ?
+        LIMIT 1
+      `).bind(playKey, playKey).first()
+
+      if (existing) {
+        return reply({
+          success: false,
+          error: 'Duplicate play request'
+        }, 409)
+      }
+
       return reply({
         success: false,
-        error: 'Insufficient coins or player not found',
+        error: 'Insufficient coins or player not found'
       }, 400)
+    }
+
+    if (!play || !balance) {
+      throw new Error('Unexpected settlement result')
     }
 
     return reply({

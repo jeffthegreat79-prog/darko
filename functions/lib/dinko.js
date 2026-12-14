@@ -1,4 +1,4 @@
-export const DINKO_SLOTS = [
+﻿export const DINKO_SLOTS = [
   { index: 0,  multiplier: 10,  weight: 10 },
   { index: 1,  multiplier: 5,   weight: 30 },
   { index: 2,  multiplier: 3,   weight: 80 },
@@ -52,87 +52,52 @@ export async function processDinkoPlay(
     !kickMessageId ||
     !username ||
     !Number.isSafeInteger(cleanWager) ||
-    cleanWager <= 0
+    cleanWager <= 0 ||
+    cleanWager > Math.floor(Number.MAX_SAFE_INTEGER / 10)
   ) {
     return {
       success: false,
-      reason: 'invalid_wager',
+      reason: 'invalid_wager'
     }
   }
 
-  // Prevent the same Kick message from creating two drops
-  const existingPlay = await env.FISH_DB
-    .prepare(`
-      SELECT id
-      FROM dinko_plays
-      WHERE kick_message_id = ?
-      LIMIT 1
-    `)
-    .bind(kickMessageId)
-    .first()
-
-  if (existingPlay) {
-    return {
-      success: false,
-      reason: 'duplicate',
-    }
-  }
-
-  const player = await env.FISH_DB
-    .prepare(`
-      SELECT coins
-      FROM players
-      WHERE username = ? COLLATE NOCASE
-      LIMIT 1
-    `)
-    .bind(username)
-    .first()
-
-  if (!player) {
-    return {
-      success: false,
-      reason: 'player_not_found',
-    }
-  }
-
-  const currentCoins = Number(player.coins) || 0
-
-  if (currentCoins < cleanWager) {
-    return {
-      success: false,
-      reason: 'insufficient_coins',
-      coins: currentCoins,
-    }
-  }
-
+  const db = env.FISH_DB
+  const token = crypto.randomUUID()
   const result = rollDinko(cleanWager)
 
-  // Wager is removed and winnings are added immediately.
-  const updatedPlayer = await env.FISH_DB
-    .prepare(`
-      UPDATE players
-      SET coins = coins - ? + ?
-      WHERE username = ? COLLATE NOCASE
-        AND coins >= ?
-      RETURNING coins
-    `)
-    .bind(
-      cleanWager,
-      result.payout,
+  const [reservation, play, credit] = await db.batch([
+
+    db.prepare(`
+      INSERT INTO dinko_settlements (
+        kick_message_id,
+        settlement_token,
+        player_username
+      )
+      SELECT ?, ?, p.username
+      FROM players p
+      WHERE p.username = (
+        SELECT username
+        FROM players
+        WHERE username = ? COLLATE NOCASE
+        ORDER BY (username = ?) DESC, username
+        LIMIT 1
+      )
+      AND p.coins >= ?
+      AND NOT EXISTS (
+        SELECT 1 FROM dinko_plays
+        WHERE kick_message_id = ?
+      )
+      ON CONFLICT(kick_message_id) DO NOTHING
+    `).bind(
+      kickMessageId,
+      token,
       username,
-      cleanWager
-    )
-    .first()
+      username,
+      cleanWager,
+      kickMessageId
+    ),
 
-  if (!updatedPlayer) {
-    return {
-      success: false,
-      reason: 'insufficient_coins',
-    }
-  }
-
-  await env.FISH_DB
-    .prepare(`
+    db.prepare(`
       INSERT INTO dinko_plays (
         kick_message_id,
         username,
@@ -142,17 +107,82 @@ export async function processDinkoPlay(
         payout,
         status
       )
-      VALUES (?, ?, ?, ?, ?, ?, 'queued')
-    `)
-    .bind(
-      kickMessageId,
+      SELECT
+        kick_message_id, ?, ?, ?, ?, ?, 'queued'
+      FROM dinko_settlements
+      WHERE settlement_token = ?
+    `).bind(
       username,
       cleanWager,
       result.slotIndex,
       result.multiplier,
-      result.payout
+      result.payout,
+      token
+    ),
+
+    db.prepare(`
+      UPDATE players
+      SET coins = coins - ? + ?,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE username = (
+        SELECT player_username
+        FROM dinko_settlements
+        WHERE settlement_token = ?
+      )
+      RETURNING coins
+    `).bind(
+      cleanWager,
+      result.payout,
+      token
     )
-    .run()
+
+  ])
+
+  if (reservation.meta.changes === 0) {
+    const existing = await db.prepare(`
+      SELECT kick_message_id
+      FROM dinko_settlements
+      WHERE kick_message_id = ?
+
+      UNION ALL
+
+      SELECT kick_message_id
+      FROM dinko_plays
+      WHERE kick_message_id = ?
+      LIMIT 1
+    `).bind(
+      kickMessageId,
+      kickMessageId
+    ).first()
+
+    if (existing) {
+      return {
+        success: false,
+        reason: 'duplicate'
+      }
+    }
+
+    const player = await db.prepare(`
+      SELECT coins
+      FROM players
+      WHERE username = ? COLLATE NOCASE
+      ORDER BY (username = ?) DESC, username
+      LIMIT 1
+    `).bind(username, username).first()
+
+    if (!player) {
+      return {
+        success: false,
+        reason: 'player_not_found'
+      }
+    }
+
+    return {
+      success: false,
+      reason: 'insufficient_coins',
+      coins: Number(player.coins) || 0
+    }
+  }
 
   return {
     success: true,
@@ -161,6 +191,6 @@ export async function processDinkoPlay(
     slotIndex: result.slotIndex,
     multiplier: result.multiplier,
     payout: result.payout,
-    coins: Number(updatedPlayer.coins),
+    coins: Number(credit.results[0].coins)
   }
 }

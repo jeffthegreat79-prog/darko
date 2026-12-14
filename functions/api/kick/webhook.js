@@ -1,4 +1,5 @@
-﻿import {
+﻿import { purchaseChatItem } from '../../lib/fish-shop.js'
+import {
   getRandomFish,
   createCatch,
   RODS,
@@ -603,244 +604,93 @@ if (serverCatch.specialMessage) {
 }
       console.log(`ðŸŽ£ Saved !fish command for ${username}`)
     }
-if (message.toLowerCase().startsWith('!buybait ')) {
-  const baitKey = message
-    .slice('!buybait '.length)
-    .trim()
-    .toLowerCase()
+if (message.startsWith('!buybait ')) {
+  const baitKey = message.slice('!buybait '.length).trim()
+  const bait = Object.hasOwn(BAITS, baitKey)
+    ? BAITS[baitKey]
+    : null
 
-  const bait = BAITS[baitKey]
+  if (!bait) {
+    await sendKickChatMessage(
+      env,
+      `${username}, unknown bait. Try !balance.`
+    )
+  } else {
+    const result = await purchaseChatItem(env, {
+      messageId: kickMessageId,
+      username,
+      kind: 'bait',
+      item: bait
+    })
 
- if (!bait) {
-  await sendKickChatMessage(
-    env,
-    `ðŸª± ${username}, I don't recognize that bait. Try !balance to see your bait options.`
-  )
-console.log(`Unknown bait requested by ${username}: ${baitKey}`)
-} else {
-
-    // Make sure the player exists.
-    await env.FISH_DB
-      .prepare(`
-        INSERT OR IGNORE INTO players (username)
-        VALUES (?)
-      `)
-      .bind(username)
-      .run()
-
-    const player = await env.FISH_DB
-      .prepare(`
-        SELECT username, coins
-        FROM players
-        WHERE LOWER(username) = LOWER(?)
-      `)
-      .bind(username)
-      .first()
-
-    if (!player) {
-      console.error(`Could not find player ${username}`)
-   } else if (Number(player.coins) < bait.cost) {
-  await sendKickChatMessage(
-    env,
-    `âŒ ${username} doesn't have enough coins! ${bait.replyName} cost ${bait.cost} coins. Balance: ${player.coins} coins`
-  )
-
-  console.log(
-    `${username} does not have enough coins for ${bait.name}`
-  )
-    } else {
-      await env.FISH_DB.batch([
-        env.FISH_DB
-          .prepare(`
-            UPDATE players
-            SET coins = coins - ?,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE username = ?
-          `)
-          .bind(bait.cost, player.username),
-
-        env.FISH_DB
-          .prepare(`
-            INSERT INTO player_items
-              (username, item_type, item_name, quantity)
-            VALUES (?, 'bait', ?, 5)
-            ON CONFLICT(username, item_type, item_name)
-            DO UPDATE SET quantity = quantity + 5
-          `)
-          .bind(player.username, bait.name),
-
-env.FISH_DB
-  .prepare(`
-    INSERT INTO player_loadout (username, equipped_bait)
-    VALUES (?, ?)
-    ON CONFLICT(username)
-    DO UPDATE SET equipped_bait = excluded.equipped_bait
-  `)
-  .bind(player.username, bait.name),
-])
-
-      const updatedPlayer = await env.FISH_DB
-        .prepare(`
-          SELECT coins
-          FROM players
-          WHERE username = ?
-        `)
-        .bind(player.username)
-        .first()
-        const updatedBait = await env.FISH_DB
-  .prepare(`
-    SELECT quantity
-    FROM player_items
-    WHERE username = ?
-      AND item_type = 'bait'
-      AND item_name = ?
-  `)
-  .bind(player.username, bait.name)
-  .first()
-await sendKickChatMessage(
-  env,
- `ðŸª± ${username} bought 5 ${bait.replyName} for ${bait.cost} coins and equipped it! Balance: ${updatedPlayer.coins}`
-)
-      console.log(
-        `ðŸª± ${username} bought 5 ${bait.name} for ${bait.cost} coins. Balance: ${updatedPlayer?.coins}`
+    if (result.success) {
+      await sendKickChatMessage(
+        env,
+        `${username} bought 5 ${bait.replyName} for ${bait.cost} coins and equipped it! Balance: ${result.coins}`
+      )
+    } else if (result.reason === 'insufficient_coins') {
+      await sendKickChatMessage(
+        env,
+        `${username}, not enough coins! ${bait.replyName} costs ${bait.cost} coins. Balance: ${result.coins}`
       )
     }
   }
+
+  return new Response('OK')
 }
 
-if (message.toLowerCase().startsWith('!buyrod ')) {
-  const rodKey = message
-    .slice('!buyrod '.length)
-    .trim()
-    .toLowerCase()
+if (message.startsWith('!buyrod ')) {
+  const rodKey = message.slice('!buyrod '.length).trim()
 
   const rodAliases = {
-    "grandpa": {
-      name: "Grandpa's Old Rod",
-      cost: 0,
-    },
-    "grandpa's old rod": {
-      name: "Grandpa's Old Rod",
-      cost: 0,
-    },
-    "fiberglass": {
-      name: "Fiberglass Rod",
-      cost: 150,
-    },
-    "fiberglass rod": {
-      name: "Fiberglass Rod",
-      cost: 150,
-    },
-    "carbon": {
-      name: "Carbon Rod",
-      cost: 500,
-    },
-    "carbon rod": {
-      name: "Carbon Rod",
-      cost: 500,
-    },
-    "legendary": {
-      name: "Legendary Rod",
-      cost: 1500,
-    },
-    "legendary rod": {
-      name: "Legendary Rod",
-      cost: 1500,
-    },
+    "grandpa": { name: "Grandpa's Old Rod", cost: 0 },
+    "grandpa's old rod": { name: "Grandpa's Old Rod", cost: 0 },
+    "fiberglass": { name: "Fiberglass Rod", cost: 150 },
+    "fiberglass rod": { name: "Fiberglass Rod", cost: 150 },
+    "carbon": { name: "Carbon Rod", cost: 500 },
+    "carbon rod": { name: "Carbon Rod", cost: 500 },
+    "legendary": { name: "Legendary Rod", cost: 1500 },
+    "legendary rod": { name: "Legendary Rod", cost: 1500 }
   }
 
-  const rod = rodAliases[rodKey]
+  const rod = Object.hasOwn(rodAliases, rodKey)
+    ? rodAliases[rodKey]
+    : null
 
   if (!rod) {
     await sendKickChatMessage(
       env,
-      `ðŸŽ£ ${username}, unknown rod. Try: !buyrod fiberglass, !buyrod carbon, or !buyrod legendary`
+      `${username}, unknown rod. Try fiberglass, carbon, or legendary.`
     )
   } else {
-    // Make sure player exists
-    await env.FISH_DB
-      .prepare(`
-        INSERT OR IGNORE INTO players (username)
-        VALUES (?)
-      `)
-      .bind(username)
-      .run()
+    const result = await purchaseChatItem(env, {
+      messageId: kickMessageId,
+      username,
+      kind: 'rod',
+      item: rod
+    })
 
-    const player = await env.FISH_DB
-      .prepare(`
-        SELECT username, coins
-        FROM players
-        WHERE LOWER(username) = LOWER(?)
-      `)
-      .bind(username)
-      .first()
-
-    const alreadyOwned = await env.FISH_DB
-      .prepare(`
-        SELECT 1
-        FROM player_items
-        WHERE LOWER(username) = LOWER(?)
-          AND item_type = 'rod'
-          AND LOWER(item_name) = LOWER(?)
-      `)
-      .bind(username, rod.name)
-      .first()
-
-    if (alreadyOwned) {
+    if (result.success) {
       await sendKickChatMessage(
         env,
-        `ðŸŽ£ ${username}, you already own ${rod.name}. Use !equiprod ${rod.name} to equip it.`
+        `${username} bought ${rod.name} for ${rod.cost} coins and equipped it! Balance: ${result.coins}`
       )
-    } else if (Number(player?.coins ?? 0) < rod.cost) {
+    } else if (result.reason === 'already_owned') {
       await sendKickChatMessage(
         env,
-        `âŒ ${username} doesn't have enough coins! ${rod.name} costs ${rod.cost} coins.`
+        `${username}, you already own ${rod.name}. Use !equiprod ${rod.name} to equip it.`
       )
-    } else {
-      await env.FISH_DB.batch([
-        env.FISH_DB
-          .prepare(`
-            UPDATE players
-            SET coins = coins - ?,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE LOWER(username) = LOWER(?)
-          `)
-          .bind(rod.cost, username),
-
-        env.FISH_DB
-          .prepare(`
-            INSERT INTO player_items
-              (username, item_type, item_name, quantity)
-            VALUES (?, 'rod', ?, 1)
-          `)
-          .bind(username, rod.name),
-
-        env.FISH_DB
-          .prepare(`
-            INSERT INTO player_loadout (username, equipped_rod)
-            VALUES (?, ?)
-            ON CONFLICT(username)
-            DO UPDATE SET equipped_rod = excluded.equipped_rod
-          `)
-          .bind(username, rod.name),
-      ])
-
-      const updatedPlayer = await env.FISH_DB
-        .prepare(`
-          SELECT coins
-          FROM players
-          WHERE LOWER(username) = LOWER(?)
-        `)
-        .bind(username)
-        .first()
-
+    } else if (result.reason === 'insufficient_coins') {
       await sendKickChatMessage(
         env,
-        `ðŸŽ£ ${username} bought ${rod.name} for ${rod.cost} coins and equipped it! Balance: ${updatedPlayer?.coins ?? 0}`
+        `${username}, not enough coins! ${rod.name} costs ${rod.cost} coins.`
       )
     }
   }
+
+  return new Response('OK')
 }
+
 if (message.toLowerCase() === '!leaderboard') {
   const leaderboard = await env.FISH_DB
     .prepare(`
@@ -1121,4 +971,3 @@ await sendKickChatMessage(
     })
   }
 }
-
