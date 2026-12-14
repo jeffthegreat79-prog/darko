@@ -28,3 +28,8 @@ dist-ssr
 wrangler.jsonc
 wrangler.local.jsonc
 local-test-schema.sql
+
+fishing-shop-backup.sql
+functions/api/shop/purchase.backup.txt
+
+darko-local-backup.sql

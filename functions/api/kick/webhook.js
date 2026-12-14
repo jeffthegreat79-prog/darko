@@ -6,6 +6,8 @@ import {
 } from '../../lib/fishing.js'
 import { processDinkoPlay } from '../../lib/dinko.js'
 import { sendKickChatMessage } from '../fish/catch.js'
+import { performVehicleScan } from '../../lib/wank-game.js'
+import { verifyWankEvent } from '../../lib/kick-security.js'
 const BAITS = {
   worm: { name: 'Worm', replyName: 'Worms', cost: 10 },
   worms: { name: 'Worm', replyName: 'Worms', cost: 10 },
@@ -101,7 +103,8 @@ export async function onRequestPost(context) {
   const { request, env } = context
 
   try {
-    const body = await request.json()
+    const rawBody = await request.text()
+const body = JSON.parse(rawBody)
 
     console.log('Kick webhook received:')
     console.log(JSON.stringify(body, null, 2))
@@ -112,6 +115,40 @@ const kickUserId = body.sender?.user_id
 const kickMessageId = body.message_id
 
     console.log('Kick chat message:', body.content)
+if (message === '!wank') {
+  const verified = await verifyWankEvent(
+    request,
+    rawBody,
+    body
+  )
+
+  if (!verified) {
+    console.warn('Rejected unverified vehicle scan')
+    return new Response('Forbidden', { status: 403 })
+  }
+
+  const result = await performVehicleScan(
+    env.FISH_DB,
+    username,
+    kickMessageId
+  )
+
+  if (result.success) {
+    const vehicle = result.vehicle
+
+    await sendKickChatMessage(
+      env,
+      `🏎️ ${username} scanned a ${vehicle.rarity} ${vehicle.name} worth ${vehicle.value.toLocaleString('en-US')} coins! Added to garage!`
+    )
+  } else if (result.reason === 'cooldown') {
+    await sendKickChatMessage(
+      env,
+      `🚦 ${username}, your scanner is recharging! Try again in ${result.remainingSeconds} seconds.`
+    )
+  }
+
+  return new Response('OK', { status: 200 })
+}
 if (message === '!plinko' || message.startsWith('!plinko ')) {
   const parts = message.split(/\s+/)
   const wager = Number(parts[1])

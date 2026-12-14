@@ -1,0 +1,368 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DarkoVision | Street Scanner</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:Arial,sans-serif;color:#f3f8fb}body{pointer-events:none}
+#alert{--accent:#b884ff;position:absolute;right:3vw;bottom:5vh;width:min(440px,94vw);border:1px solid var(--accent);border-radius:14px;background:linear-gradient(145deg,rgba(12,22,31,.98),rgba(5,9,16,.96));box-shadow:0 0 24px color-mix(in srgb,var(--accent) 45%,transparent);overflow:hidden;opacity:0;transform:translateX(35px) scale(.97)}
+#alert.active{animation:enter .4s ease-out forwards}#alert.leaving{animation:leave .4s ease-in forwards}
+@keyframes enter{to{opacity:1;transform:none}}@keyframes leave{from{opacity:1;transform:none}to{opacity:0;transform:translateX(35px) scale(.97)}}
+header{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;font-size:11px;font-weight:800;letter-spacing:1.8px;color:#75f5d2;border-bottom:1px solid #253a44}#status{color:var(--accent);letter-spacing:1px}
+.visual{height:160px;position:relative;overflow:hidden;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 72%,color-mix(in srgb,var(--accent) 23%,#0b1421),#0b1421 73%)}
+.visual:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 22px,#ffffff09 23px 24px),repeating-linear-gradient(90deg,transparent 0 35px,#ffffff09 36px 37px)}
+#fallback{width:68%;position:relative;color:var(--accent);filter:drop-shadow(0 0 12px color-mix(in srgb,var(--accent) 60%,transparent))}#car{position:absolute;width:100%;height:100%;object-fit:contain;padding:6px;filter:drop-shadow(0 6px 8px #0009)}[hidden]{display:none!important}
+.beam{position:absolute;top:0;left:0;right:0;height:3px;background:#a8ffeb;box-shadow:0 0 18px 5px #4bffcf88;opacity:0}.active .beam{animation:sweep 1.5s linear 2}@keyframes sweep{0%{top:0;opacity:0}10%{opacity:1}90%{opacity:1}100%{top:100%;opacity:0}}
+.details{padding:15px 17px 17px;border-top:2px solid var(--accent);opacity:0;transform:translateY(5px)}.active .details{animation:details .3s 3s forwards}@keyframes details{to{opacity:1;transform:none}}.leaving .details{opacity:1;transform:none}
+#rarity{font-size:11px;font-weight:800;color:var(--accent);letter-spacing:2px;text-transform:uppercase}h1{font-size:25px;line-height:1.1;margin:7px 0 14px;overflow-wrap:anywhere}.stats{display:flex;justify-content:space-between;gap:14px}.stats>div{min-width:0}.stats>div:last-child{text-align:right}.label{display:block;font-size:10px;color:#9caebc;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px}.value{font-size:17px;font-weight:800;overflow-wrap:anywhere}#value{color:#75f5d2}.footer{margin-top:15px;border:1px solid #2d6259;border-radius:5px;color:#75f5d2;text-align:center;font-size:11px;font-weight:800;letter-spacing:1.5px;padding:8px;background:#0c2927}
+
+/* WANK RARITY EFFECTS */
+
+#alert.active.locked .visual::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+}
+
+/* UNCOMMON - Green energy pulse */
+
+#alert.active.locked[data-rarity="uncommon"] {
+    box-shadow: 0 0 30px #48df8488;
+}
+
+#alert.active.locked[data-rarity="uncommon"] .visual::after {
+    background: radial-gradient(ellipse, transparent 25%, #48df8466);
+    animation: wankPulse 1.5s ease-in-out infinite;
+}
+
+/* RARE - Blue lightning */
+
+#alert.active.locked[data-rarity="rare"] {
+    box-shadow: 0 0 35px #59a6ff99;
+}
+
+#alert.active.locked[data-rarity="rare"] .visual::after {
+    background: #9edaff;
+    clip-path: polygon(
+        5% 0%, 12% 28%, 7% 30%, 20% 65%,
+        11% 38%, 17% 36%, 9% 0%,
+        93% 0%, 84% 35%, 91% 38%,
+        79% 75%, 96% 32%, 89% 30%, 98% 0%
+    );
+    animation: wankLightning 1.6s ease-in-out infinite;
+}
+
+/* EPIC - Purple lightning and smoke */
+
+#alert.active.locked[data-rarity="epic"] {
+    box-shadow: 0 0 42px #b884ffaa;
+}
+
+#alert.active.locked[data-rarity="epic"] .visual::before {
+    background:
+        radial-gradient(ellipse at 15% 90%, #b884ff88, transparent 45%),
+        radial-gradient(ellipse at 85% 90%, #8b32ff88, transparent 45%);
+    animation: wankSmoke 3s ease-in-out infinite alternate;
+}
+
+#alert.active.locked[data-rarity="epic"] .visual::after {
+    background: #d8b5ff;
+    clip-path: polygon(
+        0% 10%, 18% 30%, 9% 40%, 28% 80%,
+        15% 42%, 24% 28%, 3% 5%,
+        97% 0%, 81% 30%, 91% 43%,
+        74% 88%, 97% 44%, 89% 28%, 100% 5%
+    );
+    animation: wankLightning 1.5s ease-in-out infinite;
+}
+
+/* LEGENDARY - Golden particles */
+
+#alert.active.locked[data-rarity="legendary"] {
+    box-shadow: 0 0 50px #ffd166cc;
+}
+
+#alert.active.locked[data-rarity="legendary"] .visual {
+    animation: wankShake .45s ease-out;
+}
+
+#alert.active.locked[data-rarity="legendary"] .visual::after {
+    background:
+        radial-gradient(circle at 12% 30%, #fff4b0 2px, transparent 4px),
+        radial-gradient(circle at 25% 70%, #ffd166 3px, transparent 5px),
+        radial-gradient(circle at 38% 18%, #fff4b0 2px, transparent 4px),
+        radial-gradient(circle at 65% 28%, #ffd166 3px, transparent 5px),
+        radial-gradient(circle at 82% 65%, #fff4b0 2px, transparent 4px),
+        radial-gradient(circle at 92% 20%, #ffd166 3px, transparent 5px),
+        radial-gradient(circle at 55% 85%, #fff4b0 2px, transparent 4px);
+    animation: wankParticles 2.5s ease-out infinite;
+}
+
+/* MYTHICAL - Red energy and lightning */
+
+#alert.active.locked[data-rarity="mythical"] {
+    box-shadow: 0 0 55px #ff1744dd;
+}
+
+#alert.active.locked[data-rarity="mythical"] .visual {
+    animation: wankShake .65s ease-out;
+}
+
+#alert.active.locked[data-rarity="mythical"] .visual::before {
+    background: repeating-radial-gradient(
+        ellipse at center,
+        transparent 0 25px,
+        #ff174455 27px,
+        transparent 33px
+    );
+    animation: wankPulse 1.8s ease-in-out infinite;
+}
+
+#alert.active.locked[data-rarity="mythical"] .visual::after {
+    background: linear-gradient(90deg, #ff1744, #ffb3b3, #ff1744);
+    clip-path: polygon(
+        0% 0%, 22% 35%, 9% 42%, 32% 100%,
+        17% 45%, 30% 32%, 5% 0%,
+        95% 0%, 70% 35%, 86% 42%,
+        65% 100%, 94% 44%, 79% 32%, 100% 0%
+    );
+    animation: wankLightning 1.4s ease-in-out infinite;
+}
+
+/* ANIMATIONS */
+
+@keyframes wankPulse {
+    0%,100% { opacity: .2; transform: scale(1); }
+    50% { opacity: .85; transform: scale(1.08); }
+}
+
+@keyframes wankLightning {
+    0%,100% { opacity: .15; }
+    50% { opacity: .9; }
+}
+
+@keyframes wankSmoke {
+    from { transform: translate(-12px,15px) scale(1.05); }
+    to { transform: translate(12px,-15px) scale(1.2); }
+}
+
+@keyframes wankParticles {
+    from { opacity: 1; transform: translateY(15px) scale(.8); }
+    to { opacity: 0; transform: translateY(-35px) scale(1.3); }
+}
+
+@keyframes wankShake {
+    0%,100% { transform: translateX(0); }
+    20%,60% { transform: translateX(-5px); }
+    40%,80% { transform: translateX(5px); }
+}
+
+</style>
+</head>
+<body>
+<section id="alert" aria-live="polite">
+<header><span>DARKOVISION // STREET SCANNER</span><span id="status">SCANNING</span></header>
+<div class="visual">
+<svg id="fallback" viewBox="0 0 300 120" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M20 82L29 62 68 54 103 24 193 24 226 54 270 65 280 82 277 96H23Z"/><path d="M82 54L112 32H150V54ZM160 32H187L212 54H160Z"/><path d="M31 72H65M235 72H269M113 81H187"/><circle cx="78" cy="91" r="19" fill="#0b1421"/><circle cx="222" cy="91" r="19" fill="#0b1421"/><circle cx="78" cy="91" r="8"/><circle cx="222" cy="91" r="8"/></svg>
+<img id="car" alt="" hidden><div class="beam"></div>
+</div>
+<div class="details"><div id="rarity"></div><h1 id="name"></h1><div class="stats"><div><span class="label">Discovered by</span><span class="value" id="owner"></span></div><div><span class="label">Estimated value</span><span class="value" id="value"></span></div></div><div class="footer">VEHICLE ADDED TO GARAGE</div></div>
+</section>
+<script>
+const $ = id => document.getElementById(id);
+const colors = {Common:'#aab5c3',Uncommon:'#48df84',Rare:'#59a6ff',Epic:'#b884ff',Legendary:'#ffd166',Mythical:'#ff526a'};
+const local = ['localhost','127.0.0.1'].includes(location.hostname);
+const preview = local && new URLSearchParams(location.search).get('preview') === '1';
+let cursor = preview ? 0 : null;
+const delay = ms => new Promise(resolve => setTimeout(resolve,ms));
+async function getData(query='') {
+  const response = await fetch('/api/wank/reveals'+query,{cache:'no-store'});
+  if (!response.ok) throw new Error('Reveal API: '+response.status);
+  return response.json();
+}
+async function show(v) {
+  const alert = $('alert');
+  alert.dataset.rarity = String(v.rarity || 'Common').toLowerCase();
+  alert.style.setProperty('--accent',colors[v.rarity] || colors.Common);
+
+  $('rarity').textContent = v.rarity+' vehicle detected';
+  $('name').textContent = v.vehicle_name;
+  $('owner').textContent = v.username;
+  $('value').textContent = Number(v.value).toLocaleString('en-US')+' coins';
+  $('status').textContent = 'SCANNING';
+
+  const car = $('car');
+  car.hidden = true;
+  $('fallback').hidden = false;
+
+  car.onload = () => {
+    if ($('status').textContent === 'LOCKED') {
+      car.hidden = false;
+      $('fallback').hidden = true;
+    }
+  };
+
+  car.onerror = () => {
+    car.hidden = true;
+    $('fallback').hidden = false;
+  };
+
+  car.src = '/overlays/wank-cars/'+encodeURIComponent(v.vehicle_id)+'.webp';
+
+  alert.className = 'active';
+
+  await delay(3000);
+
+  $('status').textContent = 'LOCKED';
+  alert.classList.add('locked');
+
+  if (car.complete && car.naturalWidth > 0) {
+    car.hidden = false;
+    $('fallback').hidden = true;
+  }
+
+  await delay(4600);
+
+  alert.className = 'leaving';
+  await delay(400);
+  alert.className = '';
+  $('status').textContent = 'IDLE';
+}
+async function poll() {
+  try {
+    if (cursor === null) {
+      const data = await getData();
+      if (!Number.isSafeInteger(Number(data.latestId)) || data.latestId == null) throw new Error('Invalid latestId');
+      cursor = Number(data.latestId);
+    } else {
+      const {vehicle} = await getData('?after='+cursor);
+      if (vehicle && Number.isSafeInteger(Number(vehicle.id)) && Number(vehicle.id)>cursor) {
+        await show(vehicle);
+        cursor = Number(vehicle.id);
+      }
+    }
+  } catch(error) { console.warn('Street Scanner:',error); }
+  finally { setTimeout(poll,1800); }
+}
+const demoVehicles = [{"username":"DarkoVision - DEMO","vehicle_name":"Honda Civic Si","rarity":"Common","vehicle_id":"civic-si","value":75},{"username":"DarkoVision - DEMO","vehicle_name":"Volkswagen Golf GTI","rarity":"Common","vehicle_id":"golf-gti","value":100},{"username":"DarkoVision - DEMO","vehicle_name":"Subaru BRZ","rarity":"Common","vehicle_id":"brz","value":150},{"username":"DarkoVision - DEMO","vehicle_name":"Subaru WRX STI","rarity":"Uncommon","vehicle_id":"wrx-sti","value":400},{"username":"DarkoVision - DEMO","vehicle_name":"Ford Mustang GT","rarity":"Uncommon","vehicle_id":"mustang-gt","value":300},{"username":"DarkoVision - DEMO","vehicle_name":"Nissan 350Z","rarity":"Uncommon","vehicle_id":"350z","value":250},{"username":"DarkoVision - DEMO","vehicle_name":"Nissan Skyline R34 GT-R","rarity":"Rare","vehicle_id":"skyline-r34","value":1000},{"username":"DarkoVision - DEMO","vehicle_name":"Toyota Supra MK4","rarity":"Rare","vehicle_id":"supra-mk4","value":850},{"username":"DarkoVision - DEMO","vehicle_name":"Nissan GT-R R35","rarity":"Rare","vehicle_id":"gtr-r35","value":950},{"username":"DarkoVision - DEMO","vehicle_name":"Porsche 911 GT3 RS","rarity":"Epic","vehicle_id":"gt3-rs","value":3000},{"username":"DarkoVision - DEMO","vehicle_name":"Audi R8","rarity":"Epic","vehicle_id":"audi-r8","value":2000},{"username":"DarkoVision - DEMO","vehicle_name":"Chevrolet Corvette ZR1","rarity":"Epic","vehicle_id":"corvette-zr1","value":2500},{"username":"DarkoVision - DEMO","vehicle_name":"Lamborghini Aventador SVJ","rarity":"Legendary","vehicle_id":"aventador-svj","value":12500},{"username":"DarkoVision - DEMO","vehicle_name":"Ferrari F40","rarity":"Legendary","vehicle_id":"ferrari-f40","value":15000},{"username":"DarkoVision - DEMO","vehicle_name":"McLaren P1","rarity":"Legendary","vehicle_id":"mclaren-p1","value":10000},{"username":"DarkoVision - DEMO","vehicle_name":"Bugatti Tourbillon","rarity":"Mythical","vehicle_id":"tourbillon","value":30000},{"username":"DarkoVision - DEMO","vehicle_name":"Koenigsegg Jesko","rarity":"Mythical","vehicle_id":"jesko","value":27500},{"username":"DarkoVision - DEMO","vehicle_name":"Pagani Utopia","rarity":"Mythical","vehicle_id":"utopia","value":25000}];
+const params = new URLSearchParams(location.search);
+const demo = params.get('demo');
+
+function createDevPanel() {
+  const panel = document.createElement('div');
+
+  panel.style.cssText = `
+    position:fixed;
+    top:30px;
+    left:30px;
+    width:320px;
+    padding:24px;
+    background:#101c29;
+    border:1px solid #75f5d2;
+    border-radius:12px;
+    color:white;
+    pointer-events:auto;
+    z-index:9999;
+  `;
+
+  panel.innerHTML = `
+    <h2 style="color:#75f5d2;margin-top:0">
+      WANK DEV PANEL
+    </h2>
+    <p>Select a vehicle to test</p>
+    <select id="devVehicle" style="
+      width:100%;
+      padding:12px;
+      background:#203040;
+      color:white;
+      border:1px solid #75f5d2;
+      border-radius:6px;
+    "></select>
+    <p id="devInfo"></p>
+    <button id="devPlay" style="
+      width:100%;
+      padding:14px;
+      background:#75f5d2;
+      color:#071820;
+      font-weight:bold;
+      border:0;
+      border-radius:6px;
+      cursor:pointer;
+    ">TEST VEHICLE REVEAL</button>
+    <p style="font-size:12px;color:#9caebc">
+      Local testing only. No database changes.
+    </p>
+  `;
+
+  document.body.style.background = '#080f19';
+  document.body.appendChild(panel);
+
+  const select = $('devVehicle');
+  const button = $('devPlay');
+
+  for (const v of demoVehicles) {
+    const option = document.createElement('option');
+    option.value = v.vehicle_id;
+    option.textContent = v.rarity + ' - ' + v.vehicle_name;
+    select.appendChild(option);
+  }
+
+  select.value = 'tourbillon';
+
+  function selectedVehicle() {
+    return demoVehicles.find(
+      v => v.vehicle_id === select.value
+    );
+  }
+
+  function updateInfo() {
+    const v = selectedVehicle();
+    $('devInfo').style.color = colors[v.rarity];
+    $('devInfo').textContent =
+      v.rarity + ' | ' +
+      v.value.toLocaleString() + ' coins';
+  }
+
+  select.onchange = updateInfo;
+
+  button.onclick = async () => {
+    button.disabled = true;
+    select.disabled = true;
+    button.textContent = 'SCANNING...';
+
+    try {
+      await show(selectedVehicle());
+    } finally {
+      button.disabled = false;
+      select.disabled = false;
+      button.textContent = 'TEST VEHICLE REVEAL';
+    }
+  };
+
+  updateInfo();
+}
+
+if (local && params.get('dev') === '1') {
+  createDevPanel();
+} else if (local && demo) {
+  const vehicle = demoVehicles.find(
+    v => v.vehicle_id === demo
+  ) || demoVehicles.find(
+    v => v.rarity.toLowerCase() === demo.toLowerCase()
+  );
+
+  if (vehicle) show(vehicle);
+  else poll();
+} else {
+  poll();
+}
+</script>
+</body>
+</html>
+
+
+
+
