@@ -381,3 +381,177 @@
   margin-top: 20px;
 }
 
+
+/* COLLECTION ACHIEVEMENTS */
+
+.garage-achievements {
+  margin: 30px 0;
+  padding: clamp(14px, 3vw, 25px);
+  border: 1px solid #ffd16655;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #142332, #090f19);
+}
+
+.garage-achievement-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.garage-achievement-header h2 {
+  color: #ffd166;
+  font-size: clamp(18px, 3vw, 26px);
+  letter-spacing: 2px;
+  margin: 0;
+}
+
+.garage-achievement-header span {
+  color: #75f5d2;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.garage-achievement-subtitle {
+  color: #9caebc;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  margin-bottom: 25px;
+}
+
+.garage-achievement-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.garage-achievement-card {
+  min-width: 0;
+  padding: 18px 12px;
+  border: 1px solid #293745;
+  border-radius: 10px;
+  background: #0b1421;
+  text-align: center;
+}
+
+.garage-achievement-card.unlocked {
+  border-color: var(--achievement);
+  box-shadow: 0 0 20px
+    color-mix(in srgb, var(--achievement) 22%, transparent);
+}
+
+.garage-achievement-icon {
+  font-size: 38px;
+  margin-bottom: 10px;
+}
+
+.garage-achievement-card:not(.unlocked)
+.garage-achievement-icon {
+  filter: grayscale(1);
+  opacity: .45;
+}
+
+.garage-achievement-card h3 {
+  font-size: 16px;
+  color: var(--achievement);
+  margin: 8px 0;
+}
+
+.garage-achievement-card p {
+  font-size: 11px;
+  color: #9caebc;
+  min-height: 28px;
+}
+
+.garage-achievement-reward {
+  color: #ffd166;
+  font-size: 14px;
+}
+
+.garage-achievement-track {
+  height: 7px;
+  background: #223344;
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 15px 0 7px;
+}
+
+.garage-achievement-track > div {
+  height: 100%;
+  background: var(--achievement);
+  border-radius: 6px;
+  transition: width .4s ease;
+}
+
+.garage-achievement-card small {
+  color: #9caebc;
+  font-size: 10px;
+}
+
+.garage-claim-button,
+.garage-achievement-claimed,
+.garage-achievement-locked {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin-top: 15px;
+  padding: 11px 5px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: .5px;
+}
+
+.garage-claim-button {
+  border: 1px solid #75f5d2;
+  background: #75f5d2;
+  color: #081820;
+  cursor: pointer;
+  box-shadow: 0 0 15px #75f5d233;
+}
+
+.garage-claim-button:hover:not(:disabled) {
+  background: white;
+}
+
+.garage-claim-button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.garage-achievement-claimed {
+  color: #75f5d2;
+  border: 1px solid #75f5d244;
+  background: #75f5d20d;
+}
+
+.garage-achievement-locked {
+  color: #718393;
+  border: 1px solid #293745;
+}
+
+.garage-achievement-footer {
+  margin-top: 22px;
+  text-align: right;
+  color: #ffd166;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+@media (max-width: 600px) {
+  .garage-achievement-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .garage-achievement-card {
+    padding: 12px 7px;
+  }
+
+  .garage-achievement-card h3 {
+    font-size: 14px;
+  }
+}
+

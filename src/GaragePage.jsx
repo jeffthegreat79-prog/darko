@@ -1,5 +1,6 @@
 ﻿import { useEffect, useState, useRef } from 'react'
 import './GaragePage.css'
+import GarageAchievements from './GarageAchievements.jsx'
 import GarageLeaderboard from './GarageLeaderboard.jsx'
 
 const colors = {
@@ -25,6 +26,7 @@ export default function GaragePage() {
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('All')
   const [coins, setCoins] = useState(0)
+  const [achievementBusy, setAchievementBusy] = useState(false)
   const [selling, setSelling] = useState(null)
   const [saleMessage, setSaleMessage] = useState('')
   const [retryVehicle, setRetryVehicle] = useState(null)
@@ -85,7 +87,7 @@ export default function GaragePage() {
   }, [])
 
   async function handleSell(v, record) {
-    if (saleBusy.current) return
+    if (saleBusy.current || achievementBusy) return
 
     const pending = pendingSale.current
 
@@ -275,6 +277,15 @@ export default function GaragePage() {
             </div>
           </div>
 
+
+          <GarageAchievements
+            demo={demo}
+            collected={collected}
+            onCoinsChange={setCoins}
+            onBusyChange={setAchievementBusy}
+            disabled={selling !== null || retryVehicle !== null}
+          />
+
           <div className="garage-filters">
             {['All', 'Owned', 'Missing', ...Object.keys(colors)].map(f => (
               <button
@@ -319,7 +330,7 @@ export default function GaragePage() {
                     retryVehicle === v.id) && (
                     <button
                       className="garage-sell"
-                      disabled={selling !== null ||
+                      disabled={achievementBusy || selling !== null ||
                         (retryVehicle !== null && retryVehicle !== v.id)}
                       onClick={() => handleSell(v, record)}
                     >
@@ -364,5 +375,6 @@ export default function GaragePage() {
     </main>
   )
 }
+
 
 
