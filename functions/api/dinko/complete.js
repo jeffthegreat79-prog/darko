@@ -53,11 +53,11 @@ if (completedPlay) {
   const multiplier = Number(completedPlay.multiplier)
 
   let content =
-    `ðŸŽ° ${completedPlay.username} wagered ${wager} coins ` +
-    `and hit ${multiplier}x â€” payout: ${payout} coins!`
+    `\u{1f3b0} ${completedPlay.username} wagered ${wager} coins ` +
+    `and hit ${multiplier}x \u{2014} payout: ${payout} coins!`
 
   if (player?.coins !== undefined && player?.coins !== null) {
-    content += ` Balance: ${Math.floor(Number(player.coins))} coins ðŸª™`
+    content += ` Balance: ${Math.floor(Number(player.coins))} coins \u{1fa99}`
   }
 
   await sendKickChatMessage(env, content)
