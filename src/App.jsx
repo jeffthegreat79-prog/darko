@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import {
   playSound,
@@ -13,7 +13,7 @@ const fishTable = [
   chance: 25,
   minWeight: 0.2,
   maxWeight: 2.5,
-  icon: '🐟',
+  icon: 'ðŸŸ',
 },
   {
     name: 'Yellow Perch',
@@ -22,7 +22,7 @@ const fishTable = [
     chance: 25,
     minWeight: 0.2,
     maxWeight: 3.5,
-    icon: '🐟',
+    icon: 'ðŸŸ',
 },
   {
     name: 'German Brown Trout',
@@ -31,7 +31,7 @@ const fishTable = [
     chance: 8,
     minWeight: 0.6,
     maxWeight: 4.0,
-    icon: '🐠',
+    icon: 'ðŸ ',
 },
   {
     name: 'Rainbow Trout',
@@ -40,7 +40,7 @@ const fishTable = [
     chance: 16,
     minWeight: 0.6,
     maxWeight: 4.0,
-    icon: '🐠',
+    icon: 'ðŸ ',
 },
   {
     name: 'Smallmouth Bass',
@@ -49,7 +49,7 @@ const fishTable = [
     chance: 16,
     minWeight: 0.6,
     maxWeight: 4.0,
-    icon: '🐠',
+    icon: 'ðŸ ',
 },
 {
   name: 'Rock Bass',
@@ -58,7 +58,7 @@ const fishTable = [
   chance: 18,
   minWeight: 0.4,
   maxWeight: 3.0,
-  icon: '🐟',
+  icon: 'ðŸŸ',
 },
 {
   name: 'Brook Trout',
@@ -67,7 +67,7 @@ const fishTable = [
   chance: 14,
   minWeight: 0.5,
   maxWeight: 6.5,
-  icon: '🐟',
+  icon: 'ðŸŸ',
 },
 {
   name: 'Walleye',
@@ -76,7 +76,7 @@ const fishTable = [
   chance: 10,
   minWeight: 1.0,
   maxWeight: 15.0,
-  icon: '🐟',
+  icon: 'ðŸŸ',
 },
 {
   name: 'Striped Bass',
@@ -85,7 +85,7 @@ const fishTable = [
   chance: 8,
   minWeight: 2.0,
   maxWeight: 50.0,
-  icon: '🐟',
+  icon: 'ðŸŸ',
 },
 {
   name: 'Northern Pike',
@@ -94,7 +94,7 @@ const fishTable = [
   chance: 7,
   minWeight: 2.0,
   maxWeight: 35.0,
-  icon: '🐟',
+  icon: 'ðŸŸ',
 },
 {
   name: 'Steelhead Trout',
@@ -103,7 +103,7 @@ const fishTable = [
   chance: 6,
   minWeight: 3.0,
   maxWeight: 30.0,
-  icon: '🐟',
+  icon: 'ðŸŸ',
 },
 {
   name: 'Coho Salmon',
@@ -112,7 +112,7 @@ const fishTable = [
   chance: 5,
   minWeight: 3.0,
   maxWeight: 35.0,
-  icon: '🐟',
+  icon: 'ðŸŸ',
 },
 {
   name: 'Blue Catfish',
@@ -121,7 +121,7 @@ const fishTable = [
   chance: 4,
   minWeight: 5.0,
   maxWeight: 100.0,
-  icon: '🐟',
+  icon: 'ðŸŸ',
 },
 {
   name: 'Tarpon',
@@ -130,7 +130,7 @@ const fishTable = [
   chance: 3,
   minWeight: 10.0,
   maxWeight: 200.0,
-  icon: '🐟',
+  icon: 'ðŸŸ',
 },
 {
   name: 'Alligator Gar',
@@ -139,7 +139,7 @@ const fishTable = [
   chance: 2,
   minWeight: 15.0,
   maxWeight: 250.0,
-  icon: '🐟',
+  icon: 'ðŸŸ',
 },
 {
   name: 'Sturgeon',
@@ -148,7 +148,7 @@ const fishTable = [
   chance: 1.5,
   minWeight: 20.0,
   maxWeight: 500.0,
-  icon: '🐟',
+  icon: 'ðŸŸ',
 },
   {
     name: 'Largemouth Bass',
@@ -157,7 +157,7 @@ const fishTable = [
     chance: 10,
     minWeight: 2.0,
     maxWeight: 10.0,
-    icon: '🐟',
+    icon: 'ðŸŸ',
 },
   {
     name: 'King Salmon',
@@ -166,7 +166,7 @@ const fishTable = [
     chance: 6,
     minWeight: 3.0,
     maxWeight: 15.0,
-    icon: '🐠',
+    icon: 'ðŸ ',
   },
   {
     name: 'Golden Koi',
@@ -175,7 +175,7 @@ const fishTable = [
     chance: 2.5,
     minWeight: 0.6,
     maxWeight: 4.0,
-    icon: '✨',
+    icon: 'âœ¨',
   },
   {
     name: 'Abyssal Leviathan',
@@ -184,7 +184,7 @@ const fishTable = [
     chance: 0.5,
     minWeight: 0.2,
     maxWeight: 2.5,
-    icon: '🐉',
+    icon: 'ðŸ‰',
   },
   {
    name: 'Baby shark',
@@ -193,7 +193,7 @@ const fishTable = [
    chance: 6,
    minWeight: .5,
    maxWeight: 5.0,
-   icon: '🦈',
+   icon: 'ðŸ¦ˆ',
 },
  {
     name: 'Channel Catfish',
@@ -202,7 +202,7 @@ const fishTable = [
     chance: 10,
     minWeight: 1.5,
     maxWeight: 10,
-    icon: '🐉',
+    icon: 'ðŸ‰',
   },
   {
     name: 'Tiger Musky',
@@ -211,7 +211,7 @@ const fishTable = [
     chance: 5,
     minWeight: 5.0,
     maxWeight: 10.0,
-    icon: '🦈',
+    icon: 'ðŸ¦ˆ',
     },
    {
     name: 'Crappie',
@@ -220,7 +220,7 @@ const fishTable = [
     chance: 15,
     minWeight: .4,
     maxWeight: 1.5,
-    icon: '🐠',
+    icon: 'ðŸ ',
  },
    {
     name: 'Abyssal Leviathan',
@@ -229,7 +229,7 @@ const fishTable = [
     chance: 0.5,
     minWeight: 0.2,
     maxWeight: 2.5,
-    icon: '🐉',
+    icon: 'ðŸ‰',
   },
   {
   name: 'Old broken fishing rod',
@@ -238,7 +238,7 @@ const fishTable = [
   chance: 4,
   minWeight: .7,
   maxWeight: .8,
-  icon: '🎣',
+  icon: 'ðŸŽ£',
 },
 {
   name: 'Old Subaru Wiring Harness',
@@ -247,7 +247,7 @@ const fishTable = [
   chance: 4,
   minWeight: 2.0,
   maxWeight: 7.5,
-  icon: '🔌',
+  icon: 'ðŸ”Œ',
 },
 {
   name: 'Styrofoam cup',
@@ -256,17 +256,17 @@ const fishTable = [
   chance: 6,
   minWeight: 0.1,
   maxWeight: 0.2,
-  icon: '🥤',
+  icon: 'ðŸ¥¤',
 },
 {
-  name: 'Graded pristine Pokémon Card',
+  name: 'Graded pristine PokÃ©mon Card',
   type: 'treasure',
   rarity: 'Legendary',
   value: 100,
   chance: 2,
   minWeight: 0.01,
   maxWeight: 0.05,
-  icon: '🃏',
+  icon: 'ðŸƒ',
 },
 {
   name: 'Old Vape',
@@ -275,7 +275,7 @@ const fishTable = [
   chance: 6,
   minWeight: 0.1,
   maxWeight: 0.4,
-  icon: '🪫',
+  icon: 'ðŸª«',
 },
 {
   name: 'Rusty Taurus 9mm',
@@ -285,7 +285,7 @@ const fishTable = [
   chance: .5,
   minWeight: 2.0,
   maxWeight: 2.5,
-  icon: '🔫'
+  icon: 'ðŸ”«'
 }
 ];
 const rods = [
@@ -323,28 +323,28 @@ const baits = [
     cost: 10,
     bonus: 0,
     rareBonus: 0,
-    icon: '🪱',
+    icon: 'ðŸª±',
   },
   {
     name: 'Minnow',
     cost: 40,
     bonus: 2,
     rareBonus: 3,
-    icon: '🐟',
+    icon: 'ðŸŸ',
   },
   {
     name: 'Cricket',
     cost: 75,
     bonus: 4,
     rareBonus: 6,
-    icon: '🦗',
+    icon: 'ðŸ¦—',
   },
   {
     name: 'Golden Lure',
     cost: 200,
     bonus: 8,
     rareBonus: 12,
-    icon: '✨',
+    icon: 'âœ¨',
   },
 ]
 const defaultPlayer = {
@@ -613,7 +613,7 @@ const websiteCastPendingRef = useRef(false)
       setKickCatchHistory(data.catches ?? [])
 
       console.log(
-        `🎣 Loaded ${data.catches?.length ?? 0} persistent catches for ${username}`
+        `ðŸŽ£ Loaded ${data.catches?.length ?? 0} persistent catches for ${username}`
       )
     } catch (error) {
       console.error('Failed to load Kick catch history:', error)
@@ -1274,7 +1274,7 @@ if (!claimData.claimed) {
 console.log(`Claimed fish command ${latest.id}`)
        if (latest.command === '!fish') {
   console.log(
-    `🎣 Kick cast triggered by ${latest.username}`
+    `ðŸŽ£ Kick cast triggered by ${latest.username}`
   )
 
  try {
@@ -1298,7 +1298,7 @@ console.log(`Claimed fish command ${latest.id}`)
       setKickPlayerStats(playerData.player)
 
       console.log(
-        '🎣 Refreshed logged-in Kick player stats:',
+        'ðŸŽ£ Refreshed logged-in Kick player stats:',
         playerData.player
       )
     }
@@ -1362,7 +1362,7 @@ return () => clearInterval(interval)
   onClick={() => setSoundOn((current) => !current)}
   aria-pressed={soundOn}
 >
-  {soundOn ? '🔊 Sound On' : '🔇 Sound Off'}
+  {soundOn ? 'ðŸ”Š Sound On' : 'ðŸ”‡ Sound Off'}
 </button>
 
 <button
@@ -1377,7 +1377,7 @@ return () => clearInterval(interval)
   }}
 >
   {kickConnected
-    ? `✓ ${kickPlayerStats?.username || 'Kick'} Connected`
+    ? `âœ“ ${kickPlayerStats?.username || 'Kick'} Connected`
     : 'Connect Kick'}
 </button>
 {kickConnected && kickUserId === '1575632' && (
@@ -1388,7 +1388,7 @@ return () => clearInterval(interval)
       window.location.href = '/hoodie-admin'
     }}
   >
-    🧥 Hoodie Giveaway
+    ðŸ§¥ Hoodie Giveaway
   </button>
 )}
 <button
@@ -1398,8 +1398,18 @@ return () => clearInterval(interval)
     window.location.href = '/plinko'
   }}
 >
-  🎰 Play PLINKO
+  ðŸŽ° Play PLINKO
 </button>
+<button
+  className="dinko-nav-button"
+  type="button"
+  onClick={() => {
+    window.location.href = '/garage'
+  }}
+>
+  My Garage
+</button>
+
 </div>
 
       <section className="hero" id="game">
@@ -1422,7 +1432,7 @@ return () => clearInterval(interval)
           <div className="player-summary">
             <article>
               <span>Coins</span>
-              <strong>🪙 {(kickPlayerStats?.coins ?? player.coins).toLocaleString()}</strong>
+              <strong>ðŸª™ {(kickPlayerStats?.coins ?? player.coins).toLocaleString()}</strong>
             </article>
 
             <article>
@@ -1434,7 +1444,7 @@ return () => clearInterval(interval)
               <span>Biggest catch</span>
               <strong>
   {kickPlayerStats?.biggest_weight
-    ? `${kickPlayerStats.biggest_species} — ${kickPlayerStats.biggest_weight} lb`
+    ? `${kickPlayerStats.biggest_species} â€” ${kickPlayerStats.biggest_weight} lb`
     : player.biggestCatch
       ? `${player.biggestCatch.weight} lb`
       : 'None yet'}
@@ -1443,7 +1453,7 @@ return () => clearInterval(interval)
           </div>
 {kickPlayerStats && (
   <div className="kick-player-badge">
-    🎣 Fishing as <strong>{kickPlayerStats.username}</strong>
+    ðŸŽ£ Fishing as <strong>{kickPlayerStats.username}</strong>
   </div>
 )}
           <div className="hero-actions">
@@ -1453,7 +1463,7 @@ return () => clearInterval(interval)
               onClick={handleWebsiteCast}
               disabled={isFishing}
             >
-              {isFishing ? 'Waiting for a bite...' : '🎣 Cast a Line'}
+              {isFishing ? 'Waiting for a bite...' : 'ðŸŽ£ Cast a Line'}
             </button>
 
             <a className="secondary-button" href="#inventory">
@@ -1474,7 +1484,7 @@ return () => clearInterval(interval)
 
             {fishingPhase === 'bite' && (
               <p className="fishing-message bite-message">
-                ❗ Something took the bait!
+                â— Something took the bait!
               </p>
             )}
 
@@ -1505,22 +1515,22 @@ return () => clearInterval(interval)
     className="trophy-banner new-record-banner"
     key={`${catchResult.name}-${catchResult.weight}`}
   >
-    <span className="trophy-star">★</span>
+    <span className="trophy-star">â˜…</span>
 
     <div className="trophy-message">
       <span className="trophy-title">NEW RECORD!</span>
 
       <span className="trophy-details">
-        {catchResult.name} • {catchResult.weight} lb
+        {catchResult.name} â€¢ {catchResult.weight} lb
       </span>
     </div>
 
-    <span className="trophy-star">★</span>
+    <span className="trophy-star">â˜…</span>
   </div>
 )}
 {catchResult.username && (
   <p className="kick-catcher">
-    {catchResult.type === 'junk' ? '🗑️' : catchResult.type === 'treasure' ? '✨' : '🎣'}{' '}
+    {catchResult.type === 'junk' ? 'ðŸ—‘ï¸' : catchResult.type === 'treasure' ? 'âœ¨' : 'ðŸŽ£'}{' '}
 {catchResult.username}{' '}
 {catchResult.type === 'junk'
   ? 'fished up:'
@@ -1598,7 +1608,7 @@ return () => clearInterval(interval)
 
         {(kickPlayerStats?.username ? kickCatchHistory : player.inventory).length === 0 ? (
           <div className="empty-inventory">
-            <span>🎣</span>
+            <span>ðŸŽ£</span>
             <h3>Your inventory is empty</h3>
             <p>Cast your first line to begin your collection.</p>
           </div>
@@ -1640,7 +1650,7 @@ return () => clearInterval(interval)
 <section className="records-section">
   <div className="section-heading">
     <p className="eyebrow">Personal bests</p>
-    <h2>🏆 Species Records</h2>
+    <h2>ðŸ† Species Records</h2>
     <p>Your heaviest catch for every species.</p>
   </div>
 
@@ -1694,7 +1704,7 @@ return () => clearInterval(interval)
 
         <div className="feature-grid">
           <article className="feature-card">
-            <span>🎣</span>
+            <span>ðŸŽ£</span>
             <h3>Rods and bait</h3>
             <p>Upgrade your equipment to improve rarity and catch weight.</p>
           </article>
@@ -1704,7 +1714,7 @@ return () => clearInterval(interval)
   onClick={() => setShopOpen(true)}
   style={{ cursor: "pointer" }}
 >
-            <span>🛒</span>
+            <span>ðŸ›’</span>
             <h3>Fishing shop</h3>
             <p>Spend your coins on gear, storage, boats, and new locations.</p>
           </article>
@@ -1717,13 +1727,13 @@ return () => clearInterval(interval)
 }}
   style={{ cursor: "pointer" }}
 >
-            <span>🏆</span>
+            <span>ðŸ†</span>
             <h3>Leaderboards</h3>
             <p>Compete for the biggest fish and the largest fortune.</p>
           </article>
 
           <article className="feature-card">
-            <span>💬</span>
+            <span>ðŸ’¬</span>
             <h3>Kick integration</h3>
             <p>Cast directly from chat while watching the live stream.</p>
           </article>
@@ -1747,7 +1757,7 @@ return () => clearInterval(interval)
       }}
     >
       <div>
-        <h3 style={{ margin: 0 }}>🏆 Fishing Leaderboard</h3>
+        <h3 style={{ margin: 0 }}>ðŸ† Fishing Leaderboard</h3>
         <p style={{ margin: '0.35rem 0 0' }}>
           Top anglers across Darko.wtf
         </p>
@@ -1766,7 +1776,7 @@ return () => clearInterval(interval)
     fontWeight: 600,
   }}
 >
-  ✕ Close
+  âœ• Close
 </button>
     </div>
 
@@ -1787,20 +1797,20 @@ return () => clearInterval(interval)
           >
             <strong>
               {index === 0
-                ? '🥇'
+                ? 'ðŸ¥‡'
                 : index === 1
-                  ? '🥈'
+                  ? 'ðŸ¥ˆ'
                   : index === 2
-                    ? '🥉'
+                    ? 'ðŸ¥‰'
                     : `#${index + 1}`}
               {' '}
               {player.username}
             </strong>
 
             <div style={{ marginTop: '0.35rem' }}>
-              🎣 {player.catches} catches
-              {' • '}
-              🪙 {player.coins} coins
+              ðŸŽ£ {player.catches} catches
+              {' â€¢ '}
+              ðŸª™ {player.coins} coins
             </div>
 
             {player.biggest_species && (
@@ -1819,7 +1829,7 @@ return () => clearInterval(interval)
 
                 {shopOpen && (
          <div className="feature-card fishing-shop" style={{ marginTop: '2rem' }}>
-            <h3>🎣 Fishing Shop</h3>
+            <h3>ðŸŽ£ Fishing Shop</h3>
 
             <h4>Fishing Rods</h4>
 
@@ -1841,7 +1851,7 @@ return () => clearInterval(interval)
     <div className="shop-item-main">
       <div className="shop-item-info">
         <div className="shop-item-title">
-          <span>🎣</span>
+          <span>ðŸŽ£</span>
           <strong>{rod.name}</strong>
         </div>
 
@@ -1853,7 +1863,7 @@ return () => clearInterval(interval)
       <div className="shop-item-actions">
         {isEquipped ? (
           <span className="equipped-badge">
-            ✓ Equipped
+            âœ“ Equipped
           </span>
         ) : isOwned ? (
           <button onClick={() => equipRod(rod)}>
@@ -1869,7 +1879,7 @@ return () => clearInterval(interval)
   </div>
 )
 })}
-            <h4 style={{ marginTop: '2rem' }}>🪱 Bait Shop</h4>
+            <h4 style={{ marginTop: '2rem' }}>ðŸª± Bait Shop</h4>
 
             {baits.map((bait) => {
  const kickBaitItem = kickPlayerStats?.items?.find(
@@ -1895,7 +1905,7 @@ const isEquipped = kickPlayerStats?.username
 
     <div className="shop-item-price">
       {bait.cost} coins
-      <span> • 5 pieces</span>
+      <span> â€¢ 5 pieces</span>
     </div>
   </div>
 
@@ -1906,7 +1916,7 @@ const isEquipped = kickPlayerStats?.username
 
     {isEquipped ? (
       <span className="equipped-badge">
-        ✓ Equipped
+        âœ“ Equipped
       </span>
     ) : quantity > 0 ? (
       <button onClick={() => equipBait(bait)}>
