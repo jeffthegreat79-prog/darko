@@ -2427,3 +2427,12 @@ footer p {
 .hero-art .fish-shadow::after {
   background: rgba(55, 145, 175, 0.9);
 }
+
+/* Keep fish animations rendering smoothly */
+.fish-shadow {
+  will-change: transform;
+}
+
+.fish-one {
+  will-change: transform, left, top;
+}
