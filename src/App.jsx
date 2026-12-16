@@ -587,6 +587,8 @@ const [leaderboardLoading, setLeaderboardLoading] = useState(false)
 const lastKickCommandId = useRef(null)
 const castLineRef = useRef(null)
 const websiteCastPendingRef = useRef(false)
+const fishingAnimationBusyRef = useRef(false)
+const kickPlayerStatsRef = useRef(null)
   useEffect(() => {
     localStorage.setItem('darko-player', JSON.stringify(player))
   }, [player])
@@ -923,7 +925,11 @@ function getRandomFish(rareBonus = 0) {
 }
 
 async function handleWebsiteCast() {
-  if (isFishing || websiteCastPendingRef.current) return
+ if (
+  isFishing ||
+  fishingAnimationBusyRef.current ||
+  websiteCastPendingRef.current
+) return
 
   // Keep local fishing available to guests.
   if (!kickPlayerStats?.username) {
@@ -986,11 +992,7 @@ function castLine(
   kickCommandId = null,
   serverCatch = null
 ) {
-  if (isFishing) return
-
-  playSound('cast')
-
-  setIsFishing(true)
+  if (fishingAnimationBusyRef.current) return false
       const equippedBaitName = player.bait
 
   const baitQuantity = equippedBaitName
@@ -1030,9 +1032,13 @@ function castLine(
     })
   }
 
-    setIsFishing(true)
-    setCatchResult(null)
-    setFishingPhase('casting')
+    fishingAnimationBusyRef.current = true
+
+playSound('cast')
+
+setIsFishing(true)
+setCatchResult(null)
+setFishingPhase('casting')
 
     setTimeout(() => {
       setFishingPhase('waiting')
@@ -1208,119 +1214,142 @@ if (!completedCatch.username) {
 })
 }
 
-      setIsFishing(false)
-    }, 2600)
-  }
+      fishingAnimationBusyRef.current = false
+setIsFishing(false)
+}, 2600)
+
+return true
+}
 useEffect(() => {
   castLineRef.current = castLine
 })
 useEffect(() => {
-  let initialized = false
-
-  async function checkKickCommand() {
-    try {
-      const response = await fetch('/api/fish/latest', {
-        cache: 'no-store',
-      })
-
-      if (!response.ok) return
-
-      const latest = await response.json()
-
-      // On page load, ignore old completed commands,
-// but allow an unclaimed command to still run.
-if (!initialized) {
-  initialized = true
-
-  if (!latest?.id) return
-
- if (latest.claimed_at) {
-  lastKickCommandId.current = latest.id
-  return
-}
-}
-
-      // Only react when a NEW command appears.
-      if (
-        latest?.id &&
-        latest.id !== lastKickCommandId.current && hasOverlayKey()
-      ) {
-        lastKickCommandId.current = latest.id
-const claimResponse = await fetch('/api/fish/claim', {
-  method: 'POST',
-  headers: overlayHeaders(),
-  body: JSON.stringify({
-    id: latest.id,
-  }),
+  castLineRef.current = castLine
+  kickPlayerStatsRef.current = kickPlayerStats
 })
 
-if (!claimResponse.ok) {
-  console.error('Failed to claim fish command')
-  return
-}
+useEffect(() => {
+  let initialized = false
+  let cancelled = false
+  let polling = false
 
-const claimData = await claimResponse.json()
+  const seenIds = new Set()
+  const catchQueue = []
 
-if (!claimData.claimed) {
-  console.log(
-    `Fish command ${latest.id} was already claimed by another client`
-  )
-  return
-}
+  async function refreshPlayer(username) {
+    const currentUsername = kickPlayerStatsRef.current?.username
 
-console.log(`Claimed fish command ${latest.id}`)
-       if (latest.command === '!fish') {
-  console.log(
-    `🎣 Kick cast triggered by ${latest.username}`
-  )
+    if (
+      !currentUsername ||
+      currentUsername.toLowerCase() !== username.toLowerCase()
+    ) return
 
- try {
-  const loggedInUsername = kickPlayerStats?.username
+    try {
+      const response = await fetch(
+        `/api/player?username=${encodeURIComponent(username)}`,
+        { cache: 'no-store' }
+      )
 
-  if (
-    loggedInUsername &&
-    latest.username &&
-    loggedInUsername.toLowerCase() === latest.username.toLowerCase()
-  ) {
-    const playerResponse = await fetch(
-      `/api/player?username=${encodeURIComponent(loggedInUsername)}`,
+      if (!response.ok || cancelled) return
+
+      const data = await response.json()
+
+      if (data.player && !cancelled) {
+        setKickPlayerStats(current =>
+          current?.username?.toLowerCase() === username.toLowerCase()
+            ? data.player
+            : current
+        )
+      }
+    } catch (error) {
+      console.error('Player refresh failed:', error)
+    }
+  }
+
+  function playNextCatch() {
+    if (
+      cancelled ||
+      fishingAnimationBusyRef.current ||
+      websiteCastPendingRef.current ||
+      catchQueue.length === 0
+    ) return
+
+    const nextCatch = catchQueue[0]
+
+    const started = castLineRef.current?.(
+      nextCatch.username,
+      nextCatch.id,
       {
-        cache: 'no-store',
+        ...nextCatch,
+        coins: Number(nextCatch.value),
+        savedInD1: true,
       }
     )
 
-    if (playerResponse.ok) {
-      const playerData = await playerResponse.json()
+    if (started) {
+      catchQueue.shift()
 
-      setKickPlayerStats(playerData.player)
+      console.log('Playing Kick catch:', nextCatch.name)
 
-      console.log(
-        '🎣 Refreshed logged-in Kick player stats:',
-        playerData.player
-      )
+      refreshPlayer(nextCatch.username)
     }
   }
-} catch (error) {
-  console.error('Failed to refresh Kick player stats:', error)
-}
 
-  castLineRef.current?.(
-  latest.username,
-  latest.id,
-  claimData.catch
-)
-}
+  async function checkKickEvents() {
+    if (cancelled || polling) return
+
+    polling = true
+
+    try {
+      const response = await fetch('/api/fish/events', {
+        cache: 'no-store',
+      })
+
+      if (!response.ok || cancelled) return
+
+      const data = await response.json()
+
+      if (cancelled) return
+
+      const catches = (data.catches ?? [])
+        .filter(item => item.id && item.name && item.username)
+        .sort((a, b) => Number(a.id) - Number(b.id))
+
+      if (!initialized) {
+        for (const item of catches) {
+          seenIds.add(String(item.id))
+        }
+
+        initialized = true
+        return
+      }
+
+      for (const item of catches) {
+        const id = String(item.id)
+
+        if (seenIds.has(id)) continue
+
+        seenIds.add(id)
+        catchQueue.push(item)
+
+        console.log('Queued Kick catch:', item.name)
       }
     } catch (error) {
-      console.error('Kick command check failed:', error)
+      console.error('Kick fishing events failed:', error)
+    } finally {
+      polling = false
+      playNextCatch()
     }
   }
 
-checkKickCommand()
+  checkKickEvents()
 
-const interval = setInterval(checkKickCommand, 1500)
+  const interval = setInterval(checkKickEvents, 1500)
 
-return () => clearInterval(interval)
+  return () => {
+    cancelled = true
+    clearInterval(interval)
+  }
 }, [])
   function resetProgress() {
     const confirmed = window.confirm(
