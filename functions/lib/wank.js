@@ -9,7 +9,7 @@ export const rarityTable = [
 
 export const vehicleTable = [
   // COMMON
-  { id: 'civic-si', name: 'Honda Civic Si', rarity: 'Common', value: 75 },
+  { id: 'civic-si', name: 'Honda Civic Si', rarity: 'Common', value: 300 },
   { id: 'golf-gti', name: 'Volkswagen Golf GTI', rarity: 'Common', value: 100 },
   { id: 'brz', name: 'Subaru BRZ', rarity: 'Common', value: 150 },
 
