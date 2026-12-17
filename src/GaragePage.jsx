@@ -1,7 +1,8 @@
-﻿import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import './GaragePage.css'
 import GarageAchievements from './GarageAchievements.jsx'
 import GarageLeaderboard from './GarageLeaderboard.jsx'
+import GarageHeat from './GarageHeat.jsx'
 
 const colors = {
   Common: '#aab5c3',
@@ -26,6 +27,8 @@ export default function GaragePage() {
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('All')
   const [coins, setCoins] = useState(0)
+  const [heatSnapshot, setHeatSnapshot] = useState(null)
+  const [heatStale, setHeatStale] = useState(false)
   const [achievementBusy, setAchievementBusy] = useState(false)
   const [selling, setSelling] = useState(null)
   const [saleMessage, setSaleMessage] = useState('')
@@ -52,6 +55,7 @@ export default function GaragePage() {
         if (demo) {
           setUsername('DarkoVision - DEMO')
           setCoins(5000)
+          setHeatSnapshot({ heat: 62, wantedLevel: 4, secondsUntilClear: 1240, receivedAt: Date.now(), encountersEnabled: true })
           setOwned([
             { vehicle_id: 'supra-mk4', quantity: 2, totalValue: 1700 },
             { vehicle_id: 'ferrari-f40', quantity: 1, totalValue: 15000 },
@@ -74,6 +78,7 @@ export default function GaragePage() {
         setUsername(result.username)
         setCoins(Number(result.coins ?? 0))
         setOwned(result.vehicles)
+        setHeatSnapshot({ ...result, receivedAt: Date.now() })
 
       } catch (err) {
         if (!cancelled) setError(err.message)
@@ -85,6 +90,41 @@ export default function GaragePage() {
     loadGarage()
     return () => { cancelled = true }
   }, [])
+
+  // Poll only heat; do not overwrite balances or garage state during a sale.
+  useEffect(() => {
+    if (demo || !username) return
+    let cancelled = false
+    let timer
+    const controller = new AbortController()
+
+    async function refreshHeat() {
+      try {
+        const response = await fetch('/api/wank/garage', {
+          cache: 'no-store',
+          signal: controller.signal
+        })
+        if (!response.ok) throw new Error('Heat refresh unavailable')
+        const data = await response.json()
+        if (data.username !== username || data.heat == null) throw new Error('Heat data unavailable')
+        if (!cancelled) {
+          setHeatSnapshot({ ...data, receivedAt: Date.now() })
+          setHeatStale(false)
+        }
+      } catch (error) {
+        if (!cancelled) setHeatStale(true)
+      } finally {
+        if (!cancelled) timer = setTimeout(refreshHeat, 10000)
+      }
+    }
+
+    timer = setTimeout(refreshHeat, 10000)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [username])
 
   async function handleSell(v, record) {
     if (saleBusy.current || achievementBusy) return
@@ -248,6 +288,8 @@ export default function GaragePage() {
             <strong>{format(coins)}</strong>
           </div>
 
+          <GarageHeat snapshot={heatSnapshot} stale={heatStale} demo={demo} />
+
           {saleMessage && (
             <div className="garage-sale-message" role="status">
               {saleMessage}
@@ -375,6 +417,3 @@ export default function GaragePage() {
     </main>
   )
 }
-
-
-
