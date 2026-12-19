@@ -131,8 +131,8 @@ const kickUserId = body.sender?.user_id
 const kickMessageId = body.message_id
 
     console.log('Kick chat message:', body.content)
-if (message === '!wank') {
 
+if (message === '!wank') {
   const result = await performVehicleScan(
     env.FISH_DB,
     username,
@@ -140,21 +140,53 @@ if (message === '!wank') {
   )
 
   if (result.success) {
-    const vehicle = result.vehicle
+    const stars =
+      '\u2605'.repeat(result.wantedLevel) +
+      '\u2606'.repeat(5 - result.wantedLevel)
 
-    await sendKickChatMessage(
-      env,
-      `\u{1f3ce}\u{fe0f} ${username} scanned a ${vehicle.rarity} ${vehicle.name} worth ${vehicle.value.toLocaleString('en-US')} coins! Added to garage!`
-    )
+    const heatText =
+      ` | Heat: ${result.heat}/100 ${stars}`
+
+    let reply
+
+    switch (result.outcome) {
+      case 'police':
+        reply =
+          `\u{1F694} BUSTED! ${username} was caught by the police and fined ${result.coinsLost.toLocaleString('en-US')} coins!`
+        break
+
+      case 'gang':
+        reply =
+          `\u{1F4B0} AMBUSH! ${username} ran into the mob and lost ${result.coinsLost.toLocaleString('en-US')} coins!`
+        break
+
+      case 'empty':
+        reply =
+          `\u{1F4E1} ${username}, the streets are quiet... No vehicles detected!`
+        break
+
+      default: {
+        const vehicle = result.vehicle
+
+        reply =
+          `\u{1F3CE}\u{FE0F} ${username} scanned a ${vehicle.rarity} ${vehicle.name} worth ${vehicle.value.toLocaleString('en-US')} coins! Added to garage!`
+        break
+      }
+    }
+
+    await sendKickChatMessage(env, reply + heatText)
+
   } else if (result.reason === 'cooldown') {
     await sendKickChatMessage(
       env,
-      `\u{1f6a6} ${username}, your scanner is recharging! Try again in ${result.remainingSeconds} seconds.`
+      `\u{1F6A6} ${username}, your scanner is recharging! Try again in ${result.remainingSeconds} seconds.`
     )
   }
 
   return new Response('OK', { status: 200 })
 }
+
+
 if (message === '!plinko' || message.startsWith('!plinko ')) {
   const parts = message.split(/\s+/)
   const wager = Number(parts[1])

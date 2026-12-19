@@ -10,7 +10,8 @@ const colors = {
   Rare: '#59a6ff',
   Epic: '#b884ff',
   Legendary: '#ffd166',
-  Mythical: '#ff526a'
+  Mythical: '#ff526a',
+  'Black Market': '#ffca63'
 }
 
 const format = n => Number(n).toLocaleString('en-US')
@@ -246,7 +247,16 @@ export default function GaragePage() {
     ? Math.round(collected / catalog.length * 100)
     : 0
 
-  const visible = catalog.filter(v =>
+  const discoveredBlackMarket = owned
+    .filter(v => v.rarity === 'Black Market')
+    .map(v => ({
+      id: v.vehicle_id,
+      name: v.vehicle_name,
+      rarity: v.rarity,
+      value: Number(v.value)
+    }))
+
+  const visible = [...catalog, ...discoveredBlackMarket].filter(v =>
     filter === 'All' ||
     (filter === 'Owned' && ownership[v.id]) ||
     (filter === 'Missing' && !ownership[v.id]) ||

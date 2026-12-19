@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WANK 2.0 | Street Control</title>
+<style>
+:root{color-scheme:dark;--bg:#090e14;--panel:#121c28;--line:#293a4d;--muted:#a8b6c7;--green:#53fc86;--red:#ff6678;--gold:#f7bc57}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf4fc;font:15px/1.5 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:24px 16px 48px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:clamp(25px,5vw,38px);letter-spacing:1px;color:var(--green)}h2{font-size:17px;margin-bottom:12px}.muted,small{color:var(--muted)}a{color:var(--green)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:18px;margin-top:14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.grid .panel{margin:0}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:10px;margin-top:14px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}.stat strong{display:block;font-size:24px;font-variant-numeric:tabular-nums}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}button,input{font:inherit}button{background:#243348;color:#edf4fc;border:1px solid #3c5065;border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:650}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--green);border-color:var(--green);color:#082014}.danger{background:#a72b3e;border-color:#dc5869;color:white}.field{margin:12px 0}.field label{display:flex;justify-content:space-between;gap:12px;align-items:center}.field input[type=number]{width:104px;padding:6px 8px;border:1px solid #506176;border-radius:6px;background:#0b121c;color:white}.field input[type=range]{width:100%;accent-color:var(--green);margin:7px 0 0}fieldset{border:0;padding:0;margin:0;min-width:0}fieldset:disabled{opacity:.65}#message{padding:10px 0;min-height:42px;overflow-wrap:anywhere}#message.error{color:var(--red)}#message.ok{color:var(--green)}.status{font-weight:700;color:var(--muted)}.bar{height:16px;border-radius:6px;display:flex;overflow:hidden;background:#303947;margin:12px 0}.bar div{height:100%}.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px}.legend span:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px}.police h2{color:var(--red)}.gang h2{color:var(--gold)}.toolbar{position:sticky;bottom:0;background:#101925f5;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:14px;backdrop-filter:blur(8px)}@media(max-width:650px){.grid{grid-template-columns:1fr}.toolbar{position:static}}
+</style>
+</head>
+<body><main>
+<header><div><h1>WANK 2.0</h1><p class="muted">DARKOVISION / STREET CONTROL CENTER</p></div><a href="/">Back to Darko.wtf</a></header>
+<section class="stats" aria-label="Recorded scan totals" id="stats"></section>
+<p class="muted" style="margin-top:8px">Totals include recorded WANK 2.0 scans only. Refresh to update.</p>
+<div id="message" role="status" aria-live="polite">Checking authorization...</div>
+<fieldset id="controls" disabled>
+<section class="panel">
+  <div class="row" style="justify-content:space-between"><h2>Street encounters</h2><span id="status" class="status">NOT LOADED</span></div>
+  <label><input type="checkbox" id="enabled"> Enable police, gang and empty-scan encounters</label>
+  <p class="muted">Disabling encounters leaves vehicle scans and heat tracking active.</p>
+  <div class="row" style="margin-top:14px" id="presets"></div>
+  <small>Presets are drafts until you save.</small>
+</section>
+<div class="grid" style="margin-top:14px">
+  <section class="panel police"><h2>Police activity</h2><div id="policeFields"></div></section>
+  <section class="panel gang"><h2>Gangster activity</h2><div id="gangFields"></div></section>
+  <section class="panel"><h2>Scanner and heat</h2><div id="heatFields"></div><small>Changing decay also changes how stored heat is calculated on the next scan.</small></section>
+  <section class="panel"><h2>Encounter probability preview</h2><label for="previewHeat">Preview post-scan heat: <strong id="heatLabel">100</strong>/100</label><input type="range" id="previewHeat" min="0" max="100" value="100" style="width:100%;accent-color:var(--green)"><div id="bar" class="bar"></div><div id="legend" class="legend"></div><p id="validation" style="margin-top:12px;color:var(--red)"></p><small>These are draft settings. The game uses heat after the current scan adds heat.</small></section>
+</div>
+</fieldset>
+<div class="toolbar row"><button id="save" class="primary" disabled>Save settings</button><button id="disable" class="danger" disabled>Disable encounters now</button><button id="refresh">Refresh settings &amp; stats</button><span id="dirty" class="muted"></span></div>
+<p class="muted" style="margin-top:8px">Emergency disable saves immediately and discards unsaved edits. It does not reset player heat, garages or coins.</p>
+</main>
+<script>
+'use strict';
+const API='/api/wank/admin';
+const $=id=>document.getElementById(id);
+const specs=[
+ ['police_base','Base chance (%)',100,'policeFields'],['police_heat_bonus','Extra chance at max heat (%)',100,'policeFields'],['police_fine_percent','Fine (% of balance)',100,'policeFields'],['police_fine_max','Maximum fine (coins)',1000000,'policeFields'],
+ ['gang_base','Base chance (%)',100,'gangFields'],['gang_heat_bonus','Extra chance at max heat (%)',100,'gangFields'],['gang_loss_percent','Loss (% of balance)',100,'gangFields'],['gang_loss_max','Maximum loss (coins)',1000000,'gangFields'],
+ ['empty_chance','Empty scan chance (%)',100,'heatFields'],['heat_per_scan','Heat added per scan',100,'heatFields'],['decay_per_minute','Heat decay per minute',100,'heatFields']
+];
+const normal={enabled:1,police_base:2,police_heat_bonus:28,police_fine_percent:15,police_fine_max:500,gang_base:1,gang_heat_bonus:14,gang_loss_percent:10,gang_loss_max:300,empty_chance:10,heat_per_scan:15,decay_per_minute:3};
+const presets={
+ 'Easy Streets':{...normal,police_base:1,police_heat_bonus:9,gang_base:1,gang_heat_bonus:4,empty_chance:5,heat_per_scan:10,police_fine_max:250,gang_loss_max:150},
+ 'Normal':normal,
+ 'High Risk':{...normal,police_base:5,police_heat_bonus:35,gang_base:5,gang_heat_bonus:20,heat_per_scan:20,decay_per_minute:2,police_fine_max:750,gang_loss_max:500},
+ 'Lockdown':{...normal,police_base:10,police_heat_bonus:35,gang_base:10,gang_heat_bonus:25,heat_per_scan:25,decay_per_minute:1,police_fine_max:1000,gang_loss_max:750}
+};
+let saved=null,busy=false;
+for(const [key,label,max,group] of specs){
+ const wrap=document.createElement('div');wrap.className='field';
+ const lab=document.createElement('label');lab.htmlFor=key;lab.textContent=label;
+ const num=document.createElement('input');num.type='number';num.id=key;num.min=0;num.max=max;num.step=1;num.required=true;lab.append(num);wrap.append(lab);
+ if(max===100){const range=document.createElement('input');range.type='range';range.id=key+'Range';range.min=0;range.max=max;range.step=1;range.setAttribute('aria-label',label);range.addEventListener('input',()=>{num.value=range.value;preview()});num.addEventListener('input',()=>{range.value=num.value});wrap.append(range)}
+ num.addEventListener('input',preview);$(group).append(wrap);
+}
+for(const [name,preset] of Object.entries(presets)){const button=document.createElement('button');button.type='button';button.textContent=name;button.addEventListener('click',()=>{fill(preset);preview()});$('presets').append(button)}
+function fill(s){$('enabled').checked=s.enabled===1;for(const [key] of specs){$(key).value=s[key];if($(key+'Range'))$(key+'Range').value=s[key]}}
+function draft(){const s={enabled:$('enabled').checked?1:0};for(const [key] of specs)s[key]=$(key).valueAsNumber;return s}
+function changed(){if(!saved)return false;const s=draft();return Object.keys(normal).some(k=>s[k]!==saved[k])}
+function validation(s){for(const [key,label,max] of specs){if(!Number.isSafeInteger(s[key])||s[key]<0||s[key]>max)return label+' must be a whole number from 0 to '+max.toLocaleString()}
+ if(s.police_base+s.police_heat_bonus+s.gang_base+s.gang_heat_bonus+s.empty_chance>100)return 'Combined chances at maximum heat must not exceed 100%.';return ''}
+function preview(){const s=draft(),error=saved?validation(s):'';const heat=Number($('previewHeat').value);$('heatLabel').textContent=heat;$('validation').textContent=error;$('bar').replaceChildren();$('legend').replaceChildren();
+ if(saved&&!error){const p=s.enabled?s.police_base+s.police_heat_bonus*heat/100:0;const g=s.enabled?s.gang_base+s.gang_heat_bonus*heat/100:0;const e=s.enabled?s.empty_chance:0;
+ for(const [name,value,color] of [['Vehicle',100-p-g-e,'#53fc86'],['Police',p,'#ff6678'],['Gang',g,'#f7bc57'],['Empty',e,'#788598']]){const segment=document.createElement('div');segment.style.width=value+'%';segment.style.background=color;$('bar').append(segment);const label=document.createElement('span');label.style.setProperty('--c',color);label.textContent=name+' '+value.toFixed(1)+'%';$('legend').append(label)}}
+ $('controls').disabled=busy||!saved;$('save').disabled=busy||!saved||!!error||!changed();$('disable').disabled=busy||!saved||saved.enabled===0;$('refresh').disabled=busy;$('dirty').textContent=changed()?'Unsaved changes':'';
+}
+function message(text,error=false){$('message').textContent=text;$('message').className=error?'error':'ok'}
+function renderStats(stats){$('stats').replaceChildren();for(const [label,key] of [['Vehicles','vehicle'],['Police busts','police'],['Gang encounters','gang'],['Empty scans','empty'],['Coins lost','coinsLost']]){const box=document.createElement('div');box.className='stat';const title=document.createElement('small');title.textContent=label;const count=document.createElement('strong');count.textContent=Number(stats[key]??0).toLocaleString();box.append(title,count);$('stats').append(box)}}
+async function request(body){if(busy)return;busy=true;preview();message(body?'Saving...':'Loading...');
+ try{const options={credentials:'same-origin',cache:'no-store'};if(body){options.method='POST';options.headers={'Content-Type':'application/json'};options.body=JSON.stringify(body)}const response=await fetch(API,options);const data=await response.json().catch(()=>({}));if(!response.ok||!data.success)throw new Error(data.error||'Request failed (HTTP '+response.status+')');saved=data.settings;fill(saved);renderStats(data.stats);$('status').textContent=saved.enabled?'LIVE SETTINGS: ACTIVE':'LIVE SETTINGS: DISABLED';$('status').style.color=saved.enabled?'#53fc86':'#ff6678';message(body?.action==='disable'?'Encounters disabled. Vehicle scans remain active.':body?'Settings saved. New scans use these values.':'Settings loaded.');
+ }catch(error){message(error.message,true)}finally{busy=false;preview()}}
+$('enabled').addEventListener('change',preview);$('previewHeat').addEventListener('input',preview);
+$('save').addEventListener('click',()=>{const s=draft();if(!validation(s))request({action:'save',settings:s})});
+$('disable').addEventListener('click',()=>request({action:'disable'}));
+$('refresh').addEventListener('click',()=>{if(!changed()||confirm('Discard unsaved settings and refresh?'))request()});
+request();
+</script>
+</body></html>

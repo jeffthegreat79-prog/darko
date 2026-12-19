@@ -1,4 +1,4 @@
-﻿export async function onRequestGet({ env }) {
+export async function onRequestGet({ env }) {
   const headers = { 'Cache-Control': 'no-store' }
 
   try {
@@ -6,7 +6,7 @@
       SELECT
         MIN(g.username) AS username,
         COUNT(*) AS totalVehicles,
-        COUNT(DISTINCT g.vehicle_id) AS uniqueVehicles,
+        COUNT(DISTINCT CASE WHEN g.rarity <> 'Black Market' THEN g.vehicle_id END) AS uniqueVehicles,
         SUM(g.value) AS garageValue
       FROM player_garage g
       WHERE NOT EXISTS (

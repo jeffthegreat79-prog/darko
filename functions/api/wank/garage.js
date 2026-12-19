@@ -1,4 +1,4 @@
-﻿const headers = { 'Cache-Control': 'no-store' }
+const headers = { 'Cache-Control': 'no-store' }
 
 export async function onRequestGet({ request, env }) {
   try {
@@ -38,6 +38,9 @@ export async function onRequestGet({ request, env }) {
       SELECT
         vehicle_id,
         COUNT(*) AS quantity,
+        MAX(vehicle_name) AS vehicle_name,
+        MAX(rarity) AS rarity,
+        MAX(value) AS value,
         SUM(value) AS totalValue
       FROM player_garage
       WHERE username = ? COLLATE NOCASE
@@ -48,13 +51,90 @@ export async function onRequestGet({ request, env }) {
       GROUP BY vehicle_id
     `).bind(session.username).all()
 
-    return Response.json({
-      success: true,
-      connected: true,
-      username: session.username,
-      coins: Number(player?.coins ?? 0),
-      vehicles: results
-    }, { headers })
+
+const heatData = await env.FISH_DB.prepare(`
+  SELECT
+    COALESCE(h.heat, 0) AS stored_heat,
+    COALESCE(h.updated_at, ?) AS updated_at,
+    s.heat_per_scan,
+    s.decay_per_minute,
+    e.enabled,
+    e.police_base,
+    e.police_heat_bonus,
+    e.gang_base,
+    e.gang_heat_bonus,
+    e.empty_chance
+  FROM wank_heat_settings s
+  CROSS JOIN wank_encounter_settings e
+  LEFT JOIN wank_heat h
+    ON h.username = ? COLLATE NOCASE
+  WHERE s.id = 1 AND e.id = 1
+`).bind(Date.now(), session.username).first()
+
+if (!heatData) {
+  throw new Error('WANK settings missing')
+}
+
+const elapsedMinutes = Math.max(
+  0,
+  (Date.now() - Number(heatData.updated_at)) / 60000
+)
+
+const decay = Number(heatData.decay_per_minute)
+const heatPerScan = Number(heatData.heat_per_scan)
+
+const currentHeat = Math.min(
+  100,
+  Math.max(
+    0,
+    Number(heatData.stored_heat) -
+    elapsedMinutes * decay
+  )
+)
+
+const nextScanHeat = Math.min(
+  100,
+  currentHeat + heatPerScan
+)
+
+const encountersEnabled =
+  Number(heatData.enabled) === 1
+
+const policeRisk = encountersEnabled
+  ? Number(heatData.police_base) +
+    Number(heatData.police_heat_bonus) * nextScanHeat / 100
+  : 0
+
+const gangRisk = encountersEnabled
+  ? Number(heatData.gang_base) +
+    Number(heatData.gang_heat_bonus) * nextScanHeat / 100
+  : 0
+
+return Response.json({
+  success: true,
+  connected: true,
+  username: session.username,
+  coins: Number(player?.coins ?? 0),
+  vehicles: results,
+
+  heat: currentHeat,
+  wantedLevel: Math.ceil(currentHeat / 20),
+  heatPerScan,
+  decayPerMinute: decay,
+  encountersEnabled,
+  policeRisk,
+  gangRisk,
+  emptyRisk: encountersEnabled
+    ? Number(heatData.empty_chance)
+    : 0,
+  secondsUntilClear: currentHeat === 0
+    ? 0
+    : decay > 0
+      ? Math.ceil(currentHeat / decay * 60)
+      : null,
+  heatCheckedAt: Date.now()
+}, { headers })
+
 
   } catch (error) {
     console.error('WANK garage:', error)

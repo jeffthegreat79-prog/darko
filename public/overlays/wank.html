@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -160,6 +160,41 @@ header{display:flex;align-items:center;justify-content:space-between;padding:13p
     40%,80% { transform: translateX(5px); }
 }
 
+/* WANK 2.0 encounters: confined to the existing alert, no full-screen strobe. */
+#encounterArt{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:9px;z-index:2;color:var(--accent)}
+#encounterIcon{font-size:46px;line-height:1;text-shadow:0 0 18px currentColor}
+#encounterTitle{font-size:25px;font-weight:900;letter-spacing:3px;text-shadow:0 2px 8px #000}
+#alert.locked[data-outcome="police"] .visual{background:linear-gradient(105deg,#641c36,#0b1421 46%,#123c77);animation:policeGlow 2s ease-in-out infinite alternate}
+#alert.locked[data-outcome="gang"] .visual{background:radial-gradient(ellipse at 50% 80%,#653a17,#110d14 75%)}
+#alert.locked[data-outcome="gang"] .visual::before{background:radial-gradient(ellipse at 20% 90%,#d3893b55,transparent 50%),radial-gradient(ellipse at 80% 90%,#c2543255,transparent 50%);animation:wankSmoke 3s ease-in-out infinite alternate}
+#alert.locked[data-outcome="empty"] .visual{background:repeating-linear-gradient(0deg,#172433 0 2px,#0b1421 3px 9px)}
+#alert.locked[data-outcome="empty"] #encounterArt{animation:signalFade 2s ease-in-out infinite}
+#alert[data-outcome="police"] #value,#alert[data-outcome="gang"] #value{color:#ff7b88}
+#alert:not([data-outcome="vehicle"]) .footer{border-color:var(--accent);color:var(--accent);background:#10151e}
+@keyframes policeGlow{from{box-shadow:inset 80px 0 65px -50px #ff456c99,inset -80px 0 65px -50px #286aff33}to{box-shadow:inset 80px 0 65px -50px #ff456c33,inset -80px 0 65px -50px #286aff99}}
+@keyframes signalFade{0%,100%{opacity:1}50%{opacity:.65}}
+@media(prefers-reduced-motion:reduce){#alert.locked .visual,#alert.locked .visual::before,#alert.locked .visual::after,#encounterArt{animation:none!important}}
+/* BLACK MARKET - Gold and crimson */
+#alert.active.locked[data-rarity="black market"] {
+  box-shadow: 0 0 30px #ffca63, 0 0 70px #ff1744;
+
+}
+#alert.active.locked[data-rarity="black market"] .visual {
+  animation: wankShake .65s ease-out;
+}
+#alert.active.locked[data-rarity="black market"] .visual::before {
+  background: repeating-radial-gradient(
+    ellipse at center,
+    #ffca6355 0px,
+    transparent 24px,
+    #ff174455 48px
+  );
+  opacity: .8;
+}
+@keyframes blackMarketGlow {
+  from { box-shadow: 0 0 25px #ffca63, 0 0 45px #ff1744; }
+  to { box-shadow: 0 0 45px #ffd700, 0 0 85px #ff1744; }
+}
 </style>
 </head>
 <body>
@@ -167,24 +202,46 @@ header{display:flex;align-items:center;justify-content:space-between;padding:13p
 <header><span>DARKOVISION // STREET SCANNER</span><span id="status">SCANNING</span></header>
 <div class="visual">
 <svg id="fallback" viewBox="0 0 300 120" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M20 82L29 62 68 54 103 24 193 24 226 54 270 65 280 82 277 96H23Z"/><path d="M82 54L112 32H150V54ZM160 32H187L212 54H160Z"/><path d="M31 72H65M235 72H269M113 81H187"/><circle cx="78" cy="91" r="19" fill="#0b1421"/><circle cx="222" cy="91" r="19" fill="#0b1421"/><circle cx="78" cy="91" r="8"/><circle cx="222" cy="91" r="8"/></svg>
-<img id="car" alt="" hidden><div class="beam"></div>
+<img id="car" alt="" hidden><div id="encounterArt" hidden><div id="encounterIcon"></div><div id="encounterTitle"></div></div><div class="beam"></div>
 </div>
-<div class="details"><div id="rarity"></div><h1 id="name"></h1><div class="stats"><div><span class="label">Discovered by</span><span class="value" id="owner"></span></div><div><span class="label">Estimated value</span><span class="value" id="value"></span></div></div><div class="footer">VEHICLE ADDED TO GARAGE</div></div>
+<div class="details"><div id="rarity"></div><h1 id="name"></h1><div class="stats"><div><span class="label" id="ownerLabel">Discovered by</span><span class="value" id="owner"></span></div><div><span class="label" id="valueLabel">Estimated value</span><span class="value" id="value"></span></div></div><div class="footer" id="footer">VEHICLE ADDED TO GARAGE</div></div>
 </section>
 <script>
 const $ = id => document.getElementById(id);
-const colors = {Common:'#aab5c3',Uncommon:'#48df84',Rare:'#59a6ff',Epic:'#b884ff',Legendary:'#ffd166',Mythical:'#ff526a'};
+const colors = {Common:'#aab5c3',Uncommon:'#48df84',Rare:'#59a6ff',Epic:'#b884ff',Legendary:'#ffd166',Mythical:'#ff526a','Black Market':'#ffca63'};
 const local = ['localhost','127.0.0.1'].includes(location.hostname);
 const preview = local && new URLSearchParams(location.search).get('preview') === '1';
 let cursor = preview ? 0 : null;
 const delay = ms => new Promise(resolve => setTimeout(resolve,ms));
 async function getData(query='') {
-  const response = await fetch('/api/wank/reveals'+query,{cache:'no-store'});
+  const response = await fetch('/api/wank/outcomes'+query,{cache:'no-store'});
   if (!response.ok) throw new Error('Reveal API: '+response.status);
   return response.json();
 }
+const encounterStyles = {
+  police: {accent:'#ff526a',icon:'\u{1F6A8}',title:'BUSTED!',rarity:'Police interception',footer:'SCAN FAILED // POLICE FINE'},
+  gang: {accent:'#f7bc57',icon:'\u{1F480}',title:'AMBUSH!',rarity:'Gangster encounter',footer:'SCAN FAILED // COINS LOST'},
+  empty: {accent:'#aab5c3',icon:'\u{1F4E1}',title:'NO SIGNAL',rarity:'Scanner report',footer:'NO VEHICLE DETECTED'}
+};
+function heatText(v) {
+  if (v.heat == null || !Number.isFinite(Number(v.heat))) return '';
+  const heat = Math.max(0, Math.min(100, Math.ceil(Number(v.heat))));
+  const stars = Math.ceil(heat / 20);
+  return ' | HEAT '+heat+'/100 '+'\u2605'.repeat(stars)+'\u2606'.repeat(5-stars);
+}
 async function show(v) {
   const alert = $('alert');
+  const outcome = v.outcome || 'vehicle';
+  if (outcome !== 'vehicle' && !encounterStyles[outcome]) throw new Error('Unknown scan outcome');
+  alert.dataset.outcome = outcome;
+  $('encounterArt').hidden = true;
+  $('ownerLabel').textContent = 'Discovered by';
+  $('valueLabel').textContent = 'Estimated value';
+  $('footer').textContent = 'VEHICLE ADDED TO GARAGE'+heatText(v);
+  if (outcome !== 'vehicle') {
+    await showEncounter(v, encounterStyles[outcome]);
+    return;
+  }
   alert.dataset.rarity = String(v.rarity || 'Common').toLowerCase();
   alert.style.setProperty('--accent',colors[v.rarity] || colors.Common);
 
@@ -224,11 +281,46 @@ async function show(v) {
     $('fallback').hidden = true;
   }
 
-  await delay(4600);
+  await delay(v.rarity === 'Black Market' ? 9000 : 4600);
 
   alert.className = 'leaving';
   await delay(400);
   alert.className = '';
+  $('status').textContent = 'IDLE';
+}
+async function showEncounter(v, style) {
+  const alert = $('alert');
+  const car = $('car');
+  // Clear previous vehicle handlers so a late image cannot cover an encounter.
+  car.onload = null;
+  car.onerror = null;
+  car.removeAttribute('src');
+  car.hidden = true;
+  $('fallback').hidden = false;
+  alert.dataset.rarity = '';
+  alert.style.setProperty('--accent',style.accent);
+  $('rarity').textContent = style.rarity;
+  $('name').textContent = v.outcome === 'empty' ? 'Streets are quiet' : style.title;
+  $('ownerLabel').textContent = 'Scanner operator';
+  $('owner').textContent = v.username;
+  $('valueLabel').textContent = v.outcome === 'empty' ? 'Scan result' : 'Coins lost';
+  const loss = Math.max(0,Number(v.coins_lost)||0);
+  $('value').textContent = v.outcome === 'empty' ? 'No vehicle' : (loss ? '\u2212' : '')+loss.toLocaleString('en-US')+' coins';
+  $('footer').textContent = style.footer+heatText(v);
+  $('encounterIcon').textContent = style.icon;
+  $('encounterTitle').textContent = style.title;
+  $('status').textContent = 'SCANNING';
+  alert.className = 'active';
+  await delay(3000);
+  $('status').textContent = v.outcome === 'empty' ? 'CLEAR' : 'INTERCEPTED';
+  $('fallback').hidden = true;
+  $('encounterArt').hidden = false;
+  alert.classList.add('locked');
+  await delay(4600);
+  alert.className = 'leaving';
+  await delay(400);
+  alert.className = '';
+  $('encounterArt').hidden = true;
   $('status').textContent = 'IDLE';
 }
 async function poll() {
@@ -238,16 +330,22 @@ async function poll() {
       if (!Number.isSafeInteger(Number(data.latestId)) || data.latestId == null) throw new Error('Invalid latestId');
       cursor = Number(data.latestId);
     } else {
-      const {vehicle} = await getData('?after='+cursor);
-      if (vehicle && Number.isSafeInteger(Number(vehicle.id)) && Number(vehicle.id)>cursor) {
-        await show(vehicle);
-        cursor = Number(vehicle.id);
+      const {event} = await getData('?after='+cursor);
+      if (event && Number.isSafeInteger(Number(event.id)) && Number(event.id)>cursor) {
+        await show(event);
+        cursor = Number(event.id);
       }
     }
   } catch(error) { console.warn('Street Scanner:',error); }
   finally { setTimeout(poll,1800); }
 }
-const demoVehicles = [{"username":"DarkoVision - DEMO","vehicle_name":"Honda Civic Si","rarity":"Common","vehicle_id":"civic-si","value":75},{"username":"DarkoVision - DEMO","vehicle_name":"Volkswagen Golf GTI","rarity":"Common","vehicle_id":"golf-gti","value":100},{"username":"DarkoVision - DEMO","vehicle_name":"Subaru BRZ","rarity":"Common","vehicle_id":"brz","value":150},{"username":"DarkoVision - DEMO","vehicle_name":"Subaru WRX STI","rarity":"Uncommon","vehicle_id":"wrx-sti","value":400},{"username":"DarkoVision - DEMO","vehicle_name":"Ford Mustang GT","rarity":"Uncommon","vehicle_id":"mustang-gt","value":300},{"username":"DarkoVision - DEMO","vehicle_name":"Nissan 350Z","rarity":"Uncommon","vehicle_id":"350z","value":250},{"username":"DarkoVision - DEMO","vehicle_name":"Nissan Skyline R34 GT-R","rarity":"Rare","vehicle_id":"skyline-r34","value":1000},{"username":"DarkoVision - DEMO","vehicle_name":"Toyota Supra MK4","rarity":"Rare","vehicle_id":"supra-mk4","value":850},{"username":"DarkoVision - DEMO","vehicle_name":"Nissan GT-R R35","rarity":"Rare","vehicle_id":"gtr-r35","value":950},{"username":"DarkoVision - DEMO","vehicle_name":"Porsche 911 GT3 RS","rarity":"Epic","vehicle_id":"gt3-rs","value":3000},{"username":"DarkoVision - DEMO","vehicle_name":"Audi R8","rarity":"Epic","vehicle_id":"audi-r8","value":2000},{"username":"DarkoVision - DEMO","vehicle_name":"Chevrolet Corvette ZR1","rarity":"Epic","vehicle_id":"corvette-zr1","value":2500},{"username":"DarkoVision - DEMO","vehicle_name":"Lamborghini Aventador SVJ","rarity":"Legendary","vehicle_id":"aventador-svj","value":12500},{"username":"DarkoVision - DEMO","vehicle_name":"Ferrari F40","rarity":"Legendary","vehicle_id":"ferrari-f40","value":15000},{"username":"DarkoVision - DEMO","vehicle_name":"McLaren P1","rarity":"Legendary","vehicle_id":"mclaren-p1","value":10000},{"username":"DarkoVision - DEMO","vehicle_name":"Bugatti Tourbillon","rarity":"Mythical","vehicle_id":"tourbillon","value":30000},{"username":"DarkoVision - DEMO","vehicle_name":"Koenigsegg Jesko","rarity":"Mythical","vehicle_id":"jesko","value":27500},{"username":"DarkoVision - DEMO","vehicle_name":"Pagani Utopia","rarity":"Mythical","vehicle_id":"utopia","value":25000}];
+const demoVehicles = [{"username":"DarkoVision - DEMO","vehicle_name":"Honda Civic Si","rarity":"Common","vehicle_id":"civic-si","value":300},{"username":"DarkoVision - DEMO","vehicle_name":"Volkswagen Golf GTI","rarity":"Common","vehicle_id":"golf-gti","value":100},{"username":"DarkoVision - DEMO","vehicle_name":"Subaru BRZ","rarity":"Common","vehicle_id":"brz","value":150},{"username":"DarkoVision - DEMO","vehicle_name":"Subaru WRX STI","rarity":"Uncommon","vehicle_id":"wrx-sti","value":400},{"username":"DarkoVision - DEMO","vehicle_name":"Ford Mustang GT","rarity":"Uncommon","vehicle_id":"mustang-gt","value":300},{"username":"DarkoVision - DEMO","vehicle_name":"Nissan 350Z","rarity":"Uncommon","vehicle_id":"350z","value":250},{"username":"DarkoVision - DEMO","vehicle_name":"Nissan Skyline R34 GT-R","rarity":"Rare","vehicle_id":"skyline-r34","value":1000},{"username":"DarkoVision - DEMO","vehicle_name":"Toyota Supra MK4","rarity":"Rare","vehicle_id":"supra-mk4","value":850},{"username":"DarkoVision - DEMO","vehicle_name":"Nissan GT-R R35","rarity":"Rare","vehicle_id":"gtr-r35","value":950},{"username":"DarkoVision - DEMO","vehicle_name":"Porsche 911 GT3 RS","rarity":"Epic","vehicle_id":"gt3-rs","value":3000},{"username":"DarkoVision - DEMO","vehicle_name":"Audi R8","rarity":"Epic","vehicle_id":"audi-r8","value":2000},{"username":"DarkoVision - DEMO","vehicle_name":"Chevrolet Corvette ZR1","rarity":"Epic","vehicle_id":"corvette-zr1","value":2500},{"username":"DarkoVision - DEMO","vehicle_name":"Lamborghini Aventador SVJ","rarity":"Legendary","vehicle_id":"aventador-svj","value":12500},{"username":"DarkoVision - DEMO","vehicle_name":"Ferrari F40","rarity":"Legendary","vehicle_id":"ferrari-f40","value":15000},{"username":"DarkoVision - DEMO","vehicle_name":"McLaren P1","rarity":"Legendary","vehicle_id":"mclaren-p1","value":10000},{"username":"DarkoVision - DEMO","vehicle_name":"Bugatti Tourbillon","rarity":"Mythical","vehicle_id":"tourbillon","value":30000},{"username":"DarkoVision - DEMO","vehicle_name":"Koenigsegg Jesko","rarity":"Mythical","vehicle_id":"jesko","value":27500},{"username":"DarkoVision - DEMO","vehicle_name":"Pagani Utopia","rarity":"Mythical","vehicle_id":"utopia","value":25000}];
+const demoEncounters = [
+  {outcome:'police',vehicle_id:'police',vehicle_name:'Police bust',username:'DarkoVision - DEMO',coins_lost:300,heat:85},
+  {outcome:'gang',vehicle_id:'gang',vehicle_name:'Gangster ambush',username:'DarkoVision - DEMO',coins_lost:170,heat:65},
+  {outcome:'empty',vehicle_id:'empty',vehicle_name:'Empty scan',username:'DarkoVision - DEMO',coins_lost:0,heat:25}
+];
+const demoEvents = [...demoEncounters,...demoVehicles];
 const params = new URLSearchParams(location.search);
 const demo = params.get('demo');
 
@@ -272,7 +370,7 @@ function createDevPanel() {
     <h2 style="color:#75f5d2;margin-top:0">
       WANK DEV PANEL
     </h2>
-    <p>Select a vehicle to test</p>
+    <p>Select a vehicle or encounter to test</p>
     <select id="devVehicle" style="
       width:100%;
       padding:12px;
@@ -291,7 +389,7 @@ function createDevPanel() {
       border:0;
       border-radius:6px;
       cursor:pointer;
-    ">TEST VEHICLE REVEAL</button>
+    ">TEST SCAN REVEAL</button>
     <p style="font-size:12px;color:#9caebc">
       Local testing only. No database changes.
     </p>
@@ -303,27 +401,27 @@ function createDevPanel() {
   const select = $('devVehicle');
   const button = $('devPlay');
 
-  for (const v of demoVehicles) {
+  for (const v of demoEvents) {
     const option = document.createElement('option');
     option.value = v.vehicle_id;
-    option.textContent = v.rarity + ' - ' + v.vehicle_name;
+    option.textContent = (v.rarity || 'ENCOUNTER') + ' - ' + v.vehicle_name;
     select.appendChild(option);
   }
 
   select.value = 'tourbillon';
 
   function selectedVehicle() {
-    return demoVehicles.find(
+    return demoEvents.find(
       v => v.vehicle_id === select.value
     );
   }
 
   function updateInfo() {
     const v = selectedVehicle();
-    $('devInfo').style.color = colors[v.rarity];
-    $('devInfo').textContent =
-      v.rarity + ' | ' +
-      v.value.toLocaleString() + ' coins';
+    $('devInfo').style.color = colors[v.rarity] || encounterStyles[v.outcome].accent;
+    $('devInfo').textContent = v.outcome
+      ? v.vehicle_name + ' | ' + v.coins_lost.toLocaleString() + ' coins lost' + heatText(v)
+      : v.rarity + ' | ' + v.value.toLocaleString() + ' coins';
   }
 
   select.onchange = updateInfo;
@@ -338,7 +436,7 @@ function createDevPanel() {
     } finally {
       button.disabled = false;
       select.disabled = false;
-      button.textContent = 'TEST VEHICLE REVEAL';
+      button.textContent = 'TEST SCAN REVEAL';
     }
   };
 
@@ -348,7 +446,7 @@ function createDevPanel() {
 if (local && params.get('dev') === '1') {
   createDevPanel();
 } else if (local && demo) {
-  const vehicle = demoVehicles.find(
+  const vehicle = demoEvents.find(
     v => v.vehicle_id === demo
   ) || demoVehicles.find(
     v => v.rarity.toLowerCase() === demo.toLowerCase()
@@ -362,7 +460,3 @@ if (local && params.get('dev') === '1') {
 </script>
 </body>
 </html>
-
-
-
-
