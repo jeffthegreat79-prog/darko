@@ -12,6 +12,20 @@ const limits = Object.freeze({
   police_fine_max: 1000000,
   gang_loss_percent: 100,
   gang_loss_max: 1000000,
+  common_gain: 100,
+  common_max_pct: 100,
+  uncommon_gain: 100,
+  uncommon_max_pct: 100,
+  rare_gain: 100,
+  rare_max_pct: 100,
+  epic_gain: 100,
+  epic_max_pct: 100,
+  legendary_gain: 100,
+  legendary_max_pct: 100,
+  mythical_gain: 100,
+  mythical_max_pct: 100,
+  black_market_gain: 100,
+  black_market_max_pct: 100,
   heat_per_scan: 100,
   decay_per_minute: 100,
 })
@@ -52,9 +66,10 @@ function readStatements(db) {
       e.gang_base, e.gang_heat_bonus, e.empty_chance,
       e.police_fine_percent, e.police_fine_max,
       e.gang_loss_percent, e.gang_loss_max,
-      h.heat_per_scan, h.decay_per_minute
+      h.heat_per_scan, h.decay_per_minute, r.*
       FROM wank_encounter_settings e
       JOIN wank_heat_settings h ON h.id = e.id
+      JOIN wank_rarity_heat r ON r.id = e.id
       WHERE e.id = 1`),
     db.prepare(`SELECT outcome, COUNT(*) AS count,
       COALESCE(SUM(coins_lost), 0) AS coins_lost
@@ -132,6 +147,22 @@ export async function onRequestPost({ request, env }) {
         db.prepare(`UPDATE wank_heat_settings SET
           heat_per_scan = ?, decay_per_minute = ? WHERE id = 1`)
           .bind(s.heat_per_scan, s.decay_per_minute),
+        db.prepare(`UPDATE wank_rarity_heat SET
+          common_gain = ?,
+          common_max_pct = ?,
+          uncommon_gain = ?,
+          uncommon_max_pct = ?,
+          rare_gain = ?,
+          rare_max_pct = ?,
+          epic_gain = ?,
+          epic_max_pct = ?,
+          legendary_gain = ?,
+          legendary_max_pct = ?,
+          mythical_gain = ?,
+          mythical_max_pct = ?,
+          black_market_gain = ?,
+          black_market_max_pct = ? WHERE id = 1`)
+          .bind(s.common_gain, s.common_max_pct, s.uncommon_gain, s.uncommon_max_pct, s.rare_gain, s.rare_max_pct, s.epic_gain, s.epic_max_pct, s.legendary_gain, s.legendary_max_pct, s.mythical_gain, s.mythical_max_pct, s.black_market_gain, s.black_market_max_pct),
       ]
     } else {
       return reply({ success: false, error: 'Invalid action' }, 400)

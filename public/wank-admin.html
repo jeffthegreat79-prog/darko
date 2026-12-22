@@ -26,7 +26,8 @@
   <section class="panel police"><h2>Police activity</h2><div id="policeFields"></div></section>
   <section class="panel gang"><h2>Gangster activity</h2><div id="gangFields"></div></section>
   <section class="panel"><h2>Scanner and heat</h2><div id="heatFields"></div><small>Changing decay also changes how stored heat is calculated on the next scan.</small></section>
-  <section class="panel"><h2>Encounter probability preview</h2><label for="previewHeat">Preview post-scan heat: <strong id="heatLabel">100</strong>/100</label><input type="range" id="previewHeat" min="0" max="100" value="100" style="width:100%;accent-color:var(--green)"><div id="bar" class="bar"></div><div id="legend" class="legend"></div><p id="validation" style="margin-top:12px;color:var(--red)"></p><small>These are draft settings. The game uses heat after the current scan adds heat.</small></section>
+  <section class="panel"><h2>Vehicle heat</h2><small>A win uses the vehicle gain in place of scan heat. Instant 100 overrides the gain.</small><div id="rarityFields"></div></section>
+  <section class="panel"><h2>Encounter probability preview</h2><label for="previewHeat">Preview heat at encounter roll: <strong id="heatLabel">100</strong>/100</label><input type="range" id="previewHeat" min="0" max="100" value="100" style="width:100%;accent-color:var(--green)"><div id="bar" class="bar"></div><div id="legend" class="legend"></div><p id="validation" style="margin-top:12px;color:var(--red)"></p><small>These are draft settings. Vehicle heat affects future rolls.</small></section>
 </div>
 </fieldset>
 <div class="toolbar row"><button id="save" class="primary" disabled>Save settings</button><button id="disable" class="danger" disabled>Disable encounters now</button><button id="refresh">Refresh settings &amp; stats</button><span id="dirty" class="muted"></span></div>
@@ -39,13 +40,29 @@ const $=id=>document.getElementById(id);
 const specs=[
  ['police_base','Base chance (%)',100,'policeFields'],['police_heat_bonus','Extra chance at max heat (%)',100,'policeFields'],['police_fine_percent','Fine (% of balance)',100,'policeFields'],['police_fine_max','Maximum fine (coins)',1000000,'policeFields'],
  ['gang_base','Base chance (%)',100,'gangFields'],['gang_heat_bonus','Extra chance at max heat (%)',100,'gangFields'],['gang_loss_percent','Loss (% of balance)',100,'gangFields'],['gang_loss_max','Maximum loss (coins)',1000000,'gangFields'],
- ['empty_chance','Empty scan chance (%)',100,'heatFields'],['heat_per_scan','Heat added per scan',100,'heatFields'],['decay_per_minute','Heat decay per minute',100,'heatFields']
+ ['empty_chance','Empty scan chance (%)',100,'heatFields'],['heat_per_scan','Encounter roll and non-vehicle heat',100,'heatFields'],['decay_per_minute','Heat decay per minute',100,'heatFields']
 ];
-const normal={enabled:1,police_base:2,police_heat_bonus:28,police_fine_percent:15,police_fine_max:500,gang_base:1,gang_heat_bonus:14,gang_loss_percent:10,gang_loss_max:300,empty_chance:10,heat_per_scan:15,decay_per_minute:3};
+specs.push(
+ ['common_gain','Common heat gain',100,'rarityFields'],
+ ['common_max_pct','Common instant 100 chance (%)',100,'rarityFields'],
+ ['uncommon_gain','Uncommon heat gain',100,'rarityFields'],
+ ['uncommon_max_pct','Uncommon instant 100 chance (%)',100,'rarityFields'],
+ ['rare_gain','Rare heat gain',100,'rarityFields'],
+ ['rare_max_pct','Rare instant 100 chance (%)',100,'rarityFields'],
+ ['epic_gain','Epic heat gain',100,'rarityFields'],
+ ['epic_max_pct','Epic instant 100 chance (%)',100,'rarityFields'],
+ ['legendary_gain','Legendary heat gain',100,'rarityFields'],
+ ['legendary_max_pct','Legendary instant 100 chance (%)',100,'rarityFields'],
+ ['mythical_gain','Mythical heat gain',100,'rarityFields'],
+ ['mythical_max_pct','Mythical instant 100 chance (%)',100,'rarityFields'],
+ ['black_market_gain','Black Market heat gain',100,'rarityFields'],
+ ['black_market_max_pct','Black Market instant 100 chance (%)',100,'rarityFields']
+);
+const normal={enabled:1,police_base:2,police_heat_bonus:28,police_fine_percent:15,police_fine_max:500,gang_base:1,gang_heat_bonus:14,gang_loss_percent:10,gang_loss_max:300,empty_chance:10,heat_per_scan:15,decay_per_minute:1,common_gain:15,common_max_pct:0,uncommon_gain:20,uncommon_max_pct:0,rare_gain:30,rare_max_pct:0,epic_gain:45,epic_max_pct:5,legendary_gain:65,legendary_max_pct:25,mythical_gain:85,mythical_max_pct:50,black_market_gain:100,black_market_max_pct:100};
 const presets={
  'Easy Streets':{...normal,police_base:1,police_heat_bonus:9,gang_base:1,gang_heat_bonus:4,empty_chance:5,heat_per_scan:10,police_fine_max:250,gang_loss_max:150},
  'Normal':normal,
- 'High Risk':{...normal,police_base:5,police_heat_bonus:35,gang_base:5,gang_heat_bonus:20,heat_per_scan:20,decay_per_minute:2,police_fine_max:750,gang_loss_max:500},
+ 'High Risk':{...normal,police_base:5,police_heat_bonus:35,gang_base:5,gang_heat_bonus:20,heat_per_scan:20,decay_per_minute:1,police_fine_max:750,gang_loss_max:500},
  'Lockdown':{...normal,police_base:10,police_heat_bonus:35,gang_base:10,gang_heat_bonus:25,heat_per_scan:25,decay_per_minute:1,police_fine_max:1000,gang_loss_max:750}
 };
 let saved=null,busy=false;

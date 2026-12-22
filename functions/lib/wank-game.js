@@ -32,6 +32,7 @@ export async function performVehicleScan(
     reservation,
     heatUpdate,
     outcomeInsert,
+    heatSync,
     penalty,
     award,
     garageLink,
@@ -68,11 +69,11 @@ export async function performVehicleScan(
       now - WANK_COOLDOWN_MS
     ),
 
-    // Cool down existing heat and add scan heat.
+    // Cool down first. The outcome determines the final gain.
     db.prepare(`
       INSERT INTO wank_heat
         (username, heat, updated_at)
-      SELECT ?, heat_per_scan, ?
+      SELECT ?, 0, ?
       FROM wank_heat_settings
       WHERE id = 1
         AND EXISTS (
@@ -97,7 +98,7 @@ export async function performVehicleScan(
               FROM wank_heat_settings
               WHERE id = 1
             )
-          ) + excluded.heat
+          )
         ),
         updated_at = excluded.updated_at
     `).bind(username, now, username, token),
@@ -106,9 +107,12 @@ export async function performVehicleScan(
     db.prepare(`
       WITH inputs AS (
         SELECT
-          h.heat,
+          h.heat AS cooled,
+          MIN(100, h.heat + base.heat_per_scan) AS heat,
+          r.*,
           s.*,
           ? AS roll,
+          ? AS max_roll,
 
           MAX(0, COALESCE((
             SELECT p.coins
@@ -119,6 +123,8 @@ export async function performVehicleScan(
           ), 0)) AS balance
 
         FROM wank_heat h
+        JOIN wank_heat_settings base ON base.id = 1
+        JOIN wank_rarity_heat r ON r.id = 1
         CROSS JOIN wank_encounter_settings s
 
         WHERE h.username = ? COLLATE NOCASE
@@ -171,7 +177,17 @@ export async function performVehicleScan(
         ?,
         ?,
         kind,
-        heat,
+        CASE WHEN kind <> 'vehicle' THEN heat
+          ELSE CASE ?
+            WHEN 'Common' THEN CASE WHEN max_roll < common_max_pct THEN 100 ELSE MIN(100, cooled + common_gain) END
+            WHEN 'Uncommon' THEN CASE WHEN max_roll < uncommon_max_pct THEN 100 ELSE MIN(100, cooled + uncommon_gain) END
+            WHEN 'Rare' THEN CASE WHEN max_roll < rare_max_pct THEN 100 ELSE MIN(100, cooled + rare_gain) END
+            WHEN 'Epic' THEN CASE WHEN max_roll < epic_max_pct THEN 100 ELSE MIN(100, cooled + epic_gain) END
+            WHEN 'Legendary' THEN CASE WHEN max_roll < legendary_max_pct THEN 100 ELSE MIN(100, cooled + legendary_gain) END
+            WHEN 'Mythical' THEN CASE WHEN max_roll < mythical_max_pct THEN 100 ELSE MIN(100, cooled + mythical_gain) END
+            WHEN 'Black Market' THEN CASE WHEN max_roll < black_market_max_pct THEN 100 ELSE MIN(100, cooled + black_market_gain) END
+            ELSE heat END
+        END,
 
         CASE kind
           WHEN 'police' THEN MIN(
@@ -200,6 +216,7 @@ export async function performVehicleScan(
       FROM picked
     `).bind(
       roll,
+      Math.random() * 100,
       username,
       username,
       username,
@@ -207,8 +224,18 @@ export async function performVehicleScan(
       token,
       token,
       username,
+      vehicle.rarity,
       now
     ),
+
+    // Persist exactly the heat shown in this event, inside the same batch.
+    db.prepare(`
+      UPDATE wank_heat SET heat = (
+        SELECT heat FROM wank_scan_outcomes WHERE scan_token = ?
+      ) WHERE username = ? AND EXISTS (
+        SELECT 1 FROM wank_scan_outcomes WHERE scan_token = ?
+      )
+    `).bind(token, username, token),
 
     // Deduct penalties from the shared coin balance.
     db.prepare(`

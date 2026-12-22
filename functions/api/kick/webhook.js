@@ -174,7 +174,7 @@ if (message === '!wank') {
       }
     }
 
-    await sendKickChatMessage(env, reply + heatText)
+    await sendKickChatMessage(env, (result.heat === 100 && result.outcome === 'vehicle' ? '🚨 MAXIMUM WANTED LEVEL! ' : '') + reply + heatText)
 
   } else if (result.reason === 'cooldown') {
     await sendKickChatMessage(
