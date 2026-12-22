@@ -291,6 +291,11 @@ export default function GaragePage() {
         </div>
       ) : (
         <>
+          {!demo && !heatStale && heatSnapshot?.canManageWank === true && (
+            <a href="/wank-admin" style={{display:'inline-block', padding:'10px 16px', borderRadius:8, background:'#53fc86', color:'#081510', fontWeight:800, textDecoration:'none'}}>
+              ⚙ Admin Panel
+            </a>
+          )}
           <p className="garage-owner">GARAGE OWNER: {username}</p>
 
           <div className="garage-wallet">

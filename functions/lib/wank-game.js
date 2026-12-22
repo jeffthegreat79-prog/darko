@@ -28,6 +28,7 @@ export async function performVehicleScan(
   const roll = Math.random() * 100
 
   const [
+    gate,
     request,
     reservation,
     heatUpdate,
@@ -40,11 +41,14 @@ export async function performVehicleScan(
     outcomeResult
   ] = await db.batch([
 
+    // Check the switch and reserve the scan in the same transaction.
+    db.prepare('SELECT scans_enabled FROM wank_switch WHERE id = 1'),
+
     // Prevent duplicate requests.
     db.prepare(`
       INSERT OR IGNORE INTO wank_scan_requests
         (message_id, scan_token)
-      VALUES (?, ?)
+      SELECT ?, ? FROM wank_switch WHERE id = 1 AND scans_enabled = 1
     `).bind(messageId, token),
 
     // Reserve the scan cooldown.
@@ -313,6 +317,10 @@ export async function performVehicleScan(
       WHERE scan_token = ?
     `).bind(token)
   ])
+
+  if (gate.results[0]?.scans_enabled !== 1) {
+    return { success: false, reason: 'paused' }
+  }
 
   if (request.meta.changes === 0) {
     return {

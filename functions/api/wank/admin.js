@@ -66,10 +66,11 @@ function readStatements(db) {
       e.gang_base, e.gang_heat_bonus, e.empty_chance,
       e.police_fine_percent, e.police_fine_max,
       e.gang_loss_percent, e.gang_loss_max,
-      h.heat_per_scan, h.decay_per_minute, r.*
+      h.heat_per_scan, h.decay_per_minute, r.*, w.scans_enabled
       FROM wank_encounter_settings e
       JOIN wank_heat_settings h ON h.id = e.id
       JOIN wank_rarity_heat r ON r.id = e.id
+      JOIN wank_switch w ON w.id = e.id
       WHERE e.id = 1`),
     db.prepare(`SELECT outcome, COUNT(*) AS count,
       COALESCE(SUM(coins_lost), 0) AS coins_lost
@@ -128,7 +129,10 @@ export async function onRequestPost({ request, env }) {
     const body = await request.json().catch(() => null)
     const db = env.FISH_DB
     let writes
-    if (body?.action === 'disable') {
+    if (body?.action === 'setScans') {
+      if (typeof body.active !== 'boolean') return reply({ success: false, error: 'Choose on or off' }, 400)
+      writes = [db.prepare('UPDATE wank_switch SET scans_enabled = ? WHERE id = 1').bind(Number(body.active))]
+    } else if (body?.action === 'disable') {
       writes = [db.prepare('UPDATE wank_encounter_settings SET enabled = 0 WHERE id = 1')]
     } else if (body?.action === 'save') {
       const s = body.settings

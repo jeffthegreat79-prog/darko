@@ -15,7 +15,7 @@ export async function onRequestGet({ request, env }) {
     }
 
     const session = await env.FISH_DB.prepare(`
-      SELECT username, expires_at
+      SELECT username, kick_user_id, expires_at
       FROM kick_viewer_sessions
       WHERE session_id = ?
     `).bind(sessionId).first()
@@ -113,6 +113,7 @@ const gangRisk = encountersEnabled
 return Response.json({
   success: true,
   connected: true,
+  canManageWank: String(session.kick_user_id) === '1575632',
   username: session.username,
   coins: Number(player?.coins ?? 0),
   vehicles: results,

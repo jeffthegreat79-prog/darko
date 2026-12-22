@@ -14,6 +14,13 @@
 <section class="stats" aria-label="Recorded scan totals" id="stats"></section>
 <p class="muted" style="margin-top:8px">Totals include recorded WANK 2.0 scans only. Refresh to update.</p>
 <div id="message" role="status" aria-live="polite">Checking authorization...</div>
+<section class="panel">
+  <div class="row" style="justify-content:space-between">
+    <h2 id="scanState" aria-live="polite">WANK • Checking status</h2>
+    <button type="button" id="scanSwitch" disabled>Checking…</button>
+  </div>
+  <small>Applies immediately to !wank. Stays on or off until you change it. Garages remain available.</small>
+</section>
 <fieldset id="controls" disabled>
 <section class="panel">
   <div class="row" style="justify-content:space-between"><h2>Street encounters</h2><span id="status" class="status">NOT LOADED</span></div>
@@ -82,14 +89,33 @@ function validation(s){for(const [key,label,max] of specs){if(!Number.isSafeInte
 function preview(){const s=draft(),error=saved?validation(s):'';const heat=Number($('previewHeat').value);$('heatLabel').textContent=heat;$('validation').textContent=error;$('bar').replaceChildren();$('legend').replaceChildren();
  if(saved&&!error){const p=s.enabled?s.police_base+s.police_heat_bonus*heat/100:0;const g=s.enabled?s.gang_base+s.gang_heat_bonus*heat/100:0;const e=s.enabled?s.empty_chance:0;
  for(const [name,value,color] of [['Vehicle',100-p-g-e,'#53fc86'],['Police',p,'#ff6678'],['Gang',g,'#f7bc57'],['Empty',e,'#788598']]){const segment=document.createElement('div');segment.style.width=value+'%';segment.style.background=color;$('bar').append(segment);const label=document.createElement('span');label.style.setProperty('--c',color);label.textContent=name+' '+value.toFixed(1)+'%';$('legend').append(label)}}
+ const active=saved?.scans_enabled===1;
+ const toggle=$('scanSwitch');
+ toggle.disabled=busy||!Number.isInteger(saved?.scans_enabled);
+ if(Number.isInteger(saved?.scans_enabled)){
+  $('scanState').textContent=active?'WANK • ON':'WANK • OFF';
+  $('scanState').style.color=active?'#53fc86':'#ff6678';
+  toggle.textContent=active?'Turn WANK off':'Turn WANK on';
+  toggle.className=active?'danger':'primary';
+ }
  $('controls').disabled=busy||!saved;$('save').disabled=busy||!saved||!!error||!changed();$('disable').disabled=busy||!saved||saved.enabled===0;$('refresh').disabled=busy;$('dirty').textContent=changed()?'Unsaved changes':'';
 }
 function message(text,error=false){$('message').textContent=text;$('message').className=error?'error':'ok'}
 function renderStats(stats){$('stats').replaceChildren();for(const [label,key] of [['Vehicles','vehicle'],['Police busts','police'],['Gang encounters','gang'],['Empty scans','empty'],['Coins lost','coinsLost']]){const box=document.createElement('div');box.className='stat';const title=document.createElement('small');title.textContent=label;const count=document.createElement('strong');count.textContent=Number(stats[key]??0).toLocaleString();box.append(title,count);$('stats').append(box)}}
 async function request(body){if(busy)return;busy=true;preview();message(body?'Saving...':'Loading...');
- try{const options={credentials:'same-origin',cache:'no-store'};if(body){options.method='POST';options.headers={'Content-Type':'application/json'};options.body=JSON.stringify(body)}const response=await fetch(API,options);const data=await response.json().catch(()=>({}));if(!response.ok||!data.success)throw new Error(data.error||'Request failed (HTTP '+response.status+')');saved=data.settings;fill(saved);renderStats(data.stats);$('status').textContent=saved.enabled?'LIVE SETTINGS: ACTIVE':'LIVE SETTINGS: DISABLED';$('status').style.color=saved.enabled?'#53fc86':'#ff6678';message(body?.action==='disable'?'Encounters disabled. Vehicle scans remain active.':body?'Settings saved. New scans use these values.':'Settings loaded.');
- }catch(error){message(error.message,true)}finally{busy=false;preview()}}
+ try{const options={credentials:'same-origin',cache:'no-store'};if(body){options.method='POST';options.headers={'Content-Type':'application/json'};options.body=JSON.stringify(body)}const response=await fetch(API,options);const data=await response.json().catch(()=>({}));if(!response.ok||!data.success)throw new Error(data.error||'Request failed (HTTP '+response.status+')');if(body?.action==='setScans'){
+  saved.scans_enabled=data.settings.scans_enabled;
+  renderStats(data.stats);
+  message(saved.scans_enabled?'WANK is on.':'WANK is off.');
+  return;
+ }
+ saved=data.settings;fill(saved);renderStats(data.stats);$('status').textContent=saved.enabled?'ENCOUNTERS ON':'ENCOUNTERS OFF';$('status').style.color=saved.enabled?'#53fc86':'#ff6678';message(body?.action==='disable'?'Encounters disabled. Vehicle scans remain active.':body?'Settings saved. New scans use these values.':'Settings loaded.');
+ }catch(error){message(error.message,true);if(body?.action==='setScans'){
+ delete saved.scans_enabled;
+ $('scanState').textContent='WANK • Refresh to verify';
+ }}finally{busy=false;preview()}}
 $('enabled').addEventListener('change',preview);$('previewHeat').addEventListener('input',preview);
+$('scanSwitch').addEventListener('click',()=>request({action:'setScans',active:saved.scans_enabled===0}));
 $('save').addEventListener('click',()=>{const s=draft();if(!validation(s))request({action:'save',settings:s})});
 $('disable').addEventListener('click',()=>request({action:'disable'}));
 $('refresh').addEventListener('click',()=>{if(!changed()||confirm('Discard unsaved settings and refresh?'))request()});
